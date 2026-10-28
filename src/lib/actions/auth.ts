@@ -21,10 +21,10 @@ function callbackUrl(next: string) {
 }
 
 export async function signIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED);
   const values = textFields(formData, ["email"]);
   const parsed = loginSchema.safeParse({ ...values, password: formData.get("password") });
   if (!parsed.success) return invalid(parsed.error, values);
+  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED, values);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -40,10 +40,10 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 }
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED);
   const values = textFields(formData, ["displayName", "email"]);
   const parsed = registerSchema.safeParse({ ...values, password: formData.get("password") });
   if (!parsed.success) return invalid(parsed.error, values);
+  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED, values);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -72,10 +72,10 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
 }
 
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED);
   const values = textFields(formData, ["email"]);
   const parsed = forgotPasswordSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
+  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED, values);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {

@@ -61,7 +61,8 @@ function Hero() {
             className="inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface/70 py-1 pr-3 pl-1 text-xs text-muted transition-colors hover:text-text"
           >
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text">New</span>
-            Campaign Studio, Visual Lab and Brand Intelligence
+            <span className="sm:hidden">Meet the VYRA studio</span>
+            <span className="max-sm:hidden">Campaign Studio, Visual Lab and Brand Intelligence</span>
             <ArrowRight className="size-3" />
           </Link>
           <h1 className="mt-7 text-[40px] leading-[1.05] font-semibold tracking-[-0.035em] sm:text-display">
