@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { SidebarAccount, SidebarAccountSkeleton } from "@/components/layout/sidebar-account";
-import { appNavigation } from "@/config/navigation";
 
 /**
  * The shell is static and prerenders instantly; the session-dependent account block
@@ -10,7 +9,7 @@ import { appNavigation } from "@/config/navigation";
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <AppShell
-      navigation={appNavigation}
+      section="app"
       account={
         <Suspense fallback={<SidebarAccountSkeleton />}>
           <SidebarAccount />

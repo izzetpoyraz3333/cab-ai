@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -8,7 +8,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/surfaces";
-import { isActive, type NavGroup } from "@/config/navigation";
+import { adminNavigation, appNavigation, isActive, type NavGroup } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { CommandPalette } from "./command-palette";
 
@@ -43,7 +43,8 @@ function subscribeCollapsed(onChange: () => void) {
 }
 
 type AppShellProps = {
-  navigation: NavGroup[];
+  /** Which navigation to show. Passed as a key because icon components can't cross the server/client boundary. */
+  section: "app" | "admin";
   /** Server-rendered account block (avatar menu + credit meter), streamed in. */
   account: React.ReactNode;
   homeHref?: string;
@@ -51,13 +52,11 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-export function AppShell({ navigation, account, homeHref = "/dashboard", badge, children }: AppShellProps) {
-  const pathname = usePathname();
+export function AppShell({ section, account, homeHref = "/dashboard", badge, children }: AppShellProps) {
+  const navigation = section === "admin" ? adminNavigation : appNavigation;
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  // Mobile drawer: remembers the path it was opened on, so navigation closes it.
-  const [drawerOn, setDrawerOn] = useState<string | null>(null);
-  const drawerOpen = drawerOn === pathname;
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   function toggleCollapsed() {
     writeCollapsed(!collapsed);
@@ -114,7 +113,7 @@ export function AppShell({ navigation, account, homeHref = "/dashboard", badge, 
             )}
           </button>
         </div>
-        <SidebarNav navigation={navigation} pathname={pathname} collapsed={collapsed} />
+        <SidebarNav navigation={navigation} collapsed={collapsed} />
         <div className={cn("border-t border-border p-3", collapsed && "px-2")}>
           {!collapsed && account}
           <Button
@@ -138,7 +137,7 @@ export function AppShell({ navigation, account, homeHref = "/dashboard", badge, 
             <Button variant="ghost" size="icon" aria-label="Search and commands" onClick={() => setPaletteOpen(true)}>
               <Search />
             </Button>
-            <DialogPrimitive.Root open={drawerOpen} onOpenChange={(o) => setDrawerOn(o ? pathname : null)}>
+            <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
               <DialogPrimitive.Trigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Open navigation">
                   <Menu />
@@ -157,7 +156,7 @@ export function AppShell({ navigation, account, homeHref = "/dashboard", badge, 
                       </Button>
                     </DialogPrimitive.Close>
                   </div>
-                  <SidebarNav navigation={navigation} pathname={pathname} collapsed={false} />
+                  <SidebarNav navigation={navigation} collapsed={false} onNavigate={() => setDrawerOpen(false)} />
                   <div className="border-t border-border p-3">{account}</div>
                 </DialogPrimitive.Content>
               </DialogPrimitive.Portal>
@@ -174,7 +173,26 @@ export function AppShell({ navigation, account, homeHref = "/dashboard", badge, 
   );
 }
 
-function SidebarNav({ navigation, pathname, collapsed }: { navigation: NavGroup[]; pathname: string; collapsed: boolean }) {
+type SidebarNavProps = { navigation: NavGroup[]; collapsed: boolean; onNavigate?: () => void };
+
+/**
+ * The pathname is request data on dynamic routes, so only the active-state highlighting
+ * suspends; the fallback renders the same links without highlighting.
+ */
+function SidebarNav(props: SidebarNavProps) {
+  return (
+    <Suspense fallback={<NavList {...props} pathname="" />}>
+      <ActiveNavList {...props} />
+    </Suspense>
+  );
+}
+
+function ActiveNavList(props: SidebarNavProps) {
+  const pathname = usePathname();
+  return <NavList {...props} pathname={pathname} />;
+}
+
+function NavList({ navigation, collapsed, onNavigate, pathname }: SidebarNavProps & { pathname: string }) {
   return (
     <nav aria-label="Application" className="flex-1 overflow-y-auto px-3 py-4">
       {navigation.map((group) => (
@@ -190,6 +208,7 @@ function SidebarNav({ navigation, pathname, collapsed }: { navigation: NavGroup[
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
+                    onClick={onNavigate}
                     title={collapsed ? item.label : undefined}
                     className={cn(
                       "group flex h-9 items-center gap-2.5 rounded-lg text-sm transition-colors",

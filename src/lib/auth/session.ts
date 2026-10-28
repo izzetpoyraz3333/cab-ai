@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/env/public";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,9 @@ export type SessionUser = {
  * then loads the profile and admin flag. Deduplicated per request with React.cache.
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  // Always touch the request first so auth state is never baked into a prerendered page,
+  // even when the app was built without Supabase configured.
+  await cookies();
   if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
