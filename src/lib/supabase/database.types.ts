@@ -1,0 +1,235 @@
+/**
+ * Database types in the shape `supabase gen types typescript` produces.
+ * Hand-maintained until a project is linked; regenerate with
+ *   npx supabase gen types typescript --project-id <id> > src/lib/supabase/database.types.ts
+ * and keep in sync with supabase/migrations.
+ */
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type Table<Row, Required extends keyof Row, Optional extends keyof Row = Exclude<keyof Row, Required>> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Pick<Row, Optional>>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+export type PlanRow = {
+  id: string;
+  name: string;
+  monthly_credits: number;
+  max_brands: number;
+  max_projects: number;
+  sort_order: number;
+  updated_at: string;
+};
+
+export type AIFeatureRow = {
+  id: string;
+  name: string;
+  credit_cost: number;
+  enabled: boolean;
+  updated_at: string;
+};
+
+export type ProfileRow = {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  locale: "en" | "tr";
+  plan_id: string;
+  is_suspended: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type UserRoleRow = { user_id: string; role: "admin"; granted_at: string };
+
+export type BrandRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  industry: string | null;
+  target_audience: string | null;
+  tone_of_voice: string | null;
+  brand_personality: string | null;
+  preferred_language: string;
+  brand_colors: string[];
+  typography: string | null;
+  preferred_phrases: string[];
+  forbidden_phrases: string[];
+  products: string | null;
+  website_url: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProjectRow = {
+  id: string;
+  user_id: string;
+  brand_id: string | null;
+  title: string;
+  description: string | null;
+  project_type: "campaign" | "social" | "visual" | "brand" | "other";
+  status: "active" | "archived";
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CampaignRow = {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  brand_id: string | null;
+  title: string;
+  objective: string;
+  platform: string;
+  input_data: Json;
+  status: "draft" | "generated";
+  created_at: string;
+  updated_at: string;
+};
+
+export type AssetType = "campaign" | "visual_prompt" | "assistant_note" | "text";
+
+export type GeneratedAssetRow = {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  brand_id: string | null;
+  campaign_id: string | null;
+  asset_type: AssetType;
+  title: string;
+  content: Json;
+  search_text: string;
+  metadata: Json;
+  provider: string | null;
+  model: string | null;
+  is_favorite: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PromptTemplateRow = {
+  id: string;
+  user_id: string | null;
+  title: string;
+  description: string | null;
+  category: string;
+  template: string;
+  variables: string[];
+  language: string;
+  tags: string[];
+  visibility: "private" | "system";
+  created_at: string;
+  updated_at: string;
+};
+
+export type ContactMessageRow = {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  created_at: string;
+};
+
+export type AdminAuditLogRow = {
+  id: number;
+  actor_id: string | null;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  details: Json;
+  created_at: string;
+};
+
+export type GenerationJobRow = {
+  id: string;
+  user_id: string;
+  feature: string;
+  provider: string;
+  model: string;
+  status: "running" | "succeeded" | "failed";
+  idempotency_key: string;
+  input_metadata: Json;
+  output_asset_id: string | null;
+  usage_units: number;
+  error_code: string | null;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export type UsageLedgerRow = {
+  id: number;
+  user_id: string;
+  job_id: string | null;
+  event_type: "reserve" | "release" | "adjustment";
+  units: number;
+  period: string;
+  idempotency_key: string;
+  metadata: Json;
+  created_at: string;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      plans: Table<PlanRow, "id" | "name" | "monthly_credits" | "max_brands" | "max_projects">;
+      ai_features: Table<AIFeatureRow, "id" | "name" | "credit_cost">;
+      profiles: Table<ProfileRow, "id">;
+      user_roles: Table<UserRoleRow, "user_id" | "role">;
+      brands: Table<BrandRow, "name">;
+      projects: Table<ProjectRow, "title">;
+      campaigns: Table<CampaignRow, "title" | "objective" | "platform" | "input_data">;
+      generated_assets: Table<GeneratedAssetRow, "asset_type" | "title" | "content">;
+      prompt_templates: Table<PromptTemplateRow, "title" | "category" | "template">;
+      contact_messages: Table<ContactMessageRow, "name" | "email" | "message">;
+      admin_audit_logs: Table<AdminAuditLogRow, "action" | "target_type">;
+      generation_jobs: Table<
+        GenerationJobRow,
+        "user_id" | "feature" | "provider" | "model" | "idempotency_key" | "usage_units"
+      >;
+      usage_ledger: Table<UsageLedgerRow, "user_id" | "event_type" | "units" | "period" | "idempotency_key">;
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      is_admin: { Args: Record<string, never>; Returns: boolean };
+      get_my_usage: { Args: Record<string, never>; Returns: Json };
+      reserve_generation: {
+        Args: {
+          p_user_id: string;
+          p_feature: string;
+          p_idempotency_key: string;
+          p_provider: string;
+          p_model: string;
+          p_input_metadata?: Json;
+        };
+        Returns: Json;
+      };
+      complete_generation: {
+        Args: {
+          p_job_id: string;
+          p_asset_type: string;
+          p_title: string;
+          p_content: Json;
+          p_search_text: string;
+          p_metadata?: Json;
+          p_project_id?: string | null;
+          p_brand_id?: string | null;
+          p_campaign_id?: string | null;
+        };
+        Returns: string;
+      };
+      fail_generation: {
+        Args: { p_job_id: string; p_error_code: string; p_refund?: boolean };
+        Returns: undefined;
+      };
+      admin_usage_summary: { Args: { p_days?: number }; Returns: Json };
+    };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
