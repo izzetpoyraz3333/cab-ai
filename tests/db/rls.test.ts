@@ -156,7 +156,8 @@ describe("roles and privileged functions", () => {
     await db.query(`insert into user_roles (user_id, role) values ($1, 'admin')`, [alice]);
     const after = await as(db, "authenticated", alice, (tx) => tx.query<{ is_admin: boolean }>(`select is_admin()`));
     expect(after.rows[0].is_admin).toBe(true);
-    await db.query(`delete from user_roles where user_id = $1`, [alice]);
+    // Alice is now the only admin, so her role can't be removed (protect_last_admin).
+    expect(await rejection(db.query(`delete from user_roles where user_id = $1`, [alice]))).toMatch(/last_admin/);
   });
 
   it("users cannot grant themselves the admin role", async () => {

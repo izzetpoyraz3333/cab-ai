@@ -10,9 +10,9 @@ export function isUuid(value: unknown): value is string {
 }
 
 /**
- * Normalise user search input for PostgREST `ilike` filters. Characters that have
- * meaning in PostgREST filter syntax (`,` `(` `)` `"`) or in LIKE patterns are removed,
- * so input can't break out of the filter expression.
+ * Normalise user search input for `ilike` filters. The value is always a bound query
+ * parameter; LIKE wildcards and quoting characters are removed as well, so a search
+ * can't turn into a pattern that scans or matches more than the literal words.
  */
 export function sanitizeSearch(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Bot, FileText, FolderKanban, Megaphone, Wand2, type LucideIcon } from "lucide-react";
 import { relativeTime } from "@/i18n/format";
 import { getT } from "@/i18n/server";
-import type { AssetType } from "@/lib/supabase/database.types";
+import type { AssetType } from "@/lib/db/types";
 import { FavoriteButton } from "./favorite-button";
 
 export const assetTypeIcons: Record<AssetType, LucideIcon> = {

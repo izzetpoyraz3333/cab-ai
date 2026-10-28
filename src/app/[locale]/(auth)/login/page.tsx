@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle } from "lucide-react";
+import { redirect } from "next/navigation";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { LoginForm } from "@/components/auth/auth-forms";
 import { AuthConfigNotice, AuthHeading } from "@/components/auth/auth-shell";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Alert, Skeleton } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
 import { safeRedirectPath } from "@/lib/auth/redirect";
+import { getSessionUser } from "@/lib/auth/session";
+import { isGoogleConfigured } from "@/lib/env/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -37,17 +41,35 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
 }
 
 async function LoginBody({ searchParams }: Pick<PageProps<"/[locale]/login">, "searchParams">) {
-  const [params, { t }] = await Promise.all([searchParams, getT()]);
-  const error = params.error === "link_invalid" ? t.auth.linkInvalid : undefined;
+  const [params, user, { t }] = await Promise.all([searchParams, getSessionUser(), getT()]);
+  const next = safeRedirectPath(params.next);
+  // Already signed in: finish a pending 2FA step or go straight on.
+  if (user) redirect(user.mfaPending ? `/mfa?next=${encodeURIComponent(next)}` : next);
+  const errors: Record<string, string> = {
+    link_invalid: t.auth.linkInvalid,
+    oauth_failed: t.auth.oauthFailed,
+    google_unavailable: t.auth.googleUnavailable,
+    google_unverified: t.auth.googleUnverified,
+    too_many: t.auth.tooMany,
+    banned: t.auth.banned,
+  };
+  const error = typeof params.error === "string" ? errors[params.error] : undefined;
   return (
     <>
+      {params.verified === "1" && (
+        <Alert tone="success" className="mb-4">
+          <CheckCircle2 />
+          <p>{t.auth.verified}</p>
+        </Alert>
+      )}
       {error && (
         <Alert tone="danger" className="mb-4">
           <AlertCircle />
           <p>{error}</p>
         </Alert>
       )}
-      <LoginForm next={safeRedirectPath(params.next)} />
+      <OAuthButtons next={next} enabled={isGoogleConfigured()} />
+      <LoginForm next={next} />
     </>
   );
 }

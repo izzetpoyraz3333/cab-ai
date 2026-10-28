@@ -1,9 +1,49 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+const turnstile = "https://challenges.cloudflare.com";
+
+/**
+ * Content Security Policy. Pages are statically prerendered, so nonce-based CSP isn't
+ * possible without making every page dynamic; Next's inline bootstrap scripts therefore
+ * need 'unsafe-inline'. Everything else is locked down: no plugins, no framing, no
+ * foreign scripts except Cloudflare Turnstile, and network access only to this origin.
+ * The app never renders user-supplied HTML, which is what 'unsafe-inline' would expose.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${turnstile}${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://lh3.googleusercontent.com",
+  "font-src 'self' data:",
+  `connect-src 'self' ${turnstile}${isDev ? " ws:" : ""}`,
+  `frame-src ${turnstile}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  // Google sign-in redirects to accounts.google.com; browsers apply form-action to redirects.
+  "form-action 'self' https://accounts.google.com",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  // Two years, all subdomains; eligible for the browser preload list once served over HTTPS.
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-DNS-Prefetch-Control", value: "off" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  // Native/WASM database drivers and mail transport stay as plain Node requires.
+  serverExternalPackages: ["@electric-sql/pglite", "pg", "nodemailer", "qrcode"],
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +51,15 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Admin and auth responses must never be cached by browsers or CDNs.
+      { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/mfa", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+    ];
   },
 };
 

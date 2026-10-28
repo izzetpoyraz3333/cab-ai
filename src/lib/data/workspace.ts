@@ -1,270 +1,311 @@
 import "server-only";
-import { requireUser } from "@/lib/auth/session";
-import type { AssetType } from "@/lib/supabase/database.types";
-import { createClient } from "@/lib/supabase/server";
-import { DataError, isUuid, paginated, parsePage, rangeFor, sanitizeSearch } from "./shared";
+import { withUser } from "@/lib/auth/session";
+import { many, one, type Tx } from "@/lib/db";
+import type { AssetType, BrandRow, CampaignRow, GeneratedAssetRow, Json, ProjectRow, PromptTemplateRow } from "@/lib/db/types";
+import { isUuid, PAGE_SIZE, paginated, parsePage, rangeFor, sanitizeSearch } from "./shared";
 
 /*
  * Read-side Data Access Layer for user-owned content. Every function:
- *   1. derives the user from the verified session,
- *   2. queries through the user's RLS client,
- *   3. also filters by user_id (defence in depth + index use).
+ *   1. derives the user from the verified session (withUser),
+ *   2. runs as the `authenticated` role, so Postgres RLS enforces ownership,
+ *   3. also filters by user_id (defence in depth + index use),
+ *   4. uses bound parameters only — no string-built SQL from input.
  */
+
+const like = (q: string) => `%${q}%`;
+const count = async (tx: Tx, sql: string, params: unknown[]) => (await tx.query<{ n: number }>(sql, params)).rows[0]?.n ?? 0;
 
 // ---------------------------------------------------------------- brands
 
 export async function listBrands() {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("brands")
-    .select("id, name, industry, tone_of_voice, brand_colors, preferred_language, updated_at")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
-  if (error) throw new DataError("brands.list", error);
-  return data;
+  return withUser((tx, user) =>
+    many<Pick<BrandRow, "id" | "name" | "industry" | "tone_of_voice" | "brand_colors" | "preferred_language" | "updated_at">>(
+      tx,
+      `select id, name, industry, tone_of_voice, brand_colors, preferred_language, updated_at
+         from public.brands where user_id = $1 order by created_at desc limit 100`,
+      [user.id],
+    ),
+  );
 }
 
 export async function getBrand(id: string) {
   if (!isUuid(id)) return null;
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("brands").select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
-  if (error) throw new DataError("brands.get", error);
-  return data;
+  return withUser((tx, user) => one<BrandRow>(tx, "select * from public.brands where id = $1 and user_id = $2", [id, user.id]));
 }
 
 /** Lightweight lists for <select> menus. */
 export async function getPickerOptions() {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const [brands, projects] = await Promise.all([
-    supabase.from("brands").select("id, name").eq("user_id", user.id).order("name").limit(100),
-    supabase
-      .from("projects")
-      .select("id, title")
-      .eq("user_id", user.id)
-      .eq("status", "active")
-      .order("updated_at", { ascending: false })
-      .limit(100),
-  ]);
-  if (brands.error) throw new DataError("brands.options", brands.error);
-  if (projects.error) throw new DataError("projects.options", projects.error);
-  return { brands: brands.data, projects: projects.data };
+  return withUser(async (tx, user) => {
+    const [brands, projects] = await Promise.all([
+      many<{ id: string; name: string }>(tx, "select id, name from public.brands where user_id = $1 order by name limit 100", [user.id]),
+      many<{ id: string; title: string }>(
+        tx,
+        "select id, title from public.projects where user_id = $1 and status = 'active' order by updated_at desc limit 100",
+        [user.id],
+      ),
+    ]);
+    return { brands, projects };
+  });
 }
 
 // ---------------------------------------------------------------- projects
 
+type ProjectListItem = Pick<ProjectRow, "id" | "title" | "description" | "project_type" | "status" | "brand_id" | "updated_at" | "created_at"> & {
+  brands: { name: string } | null;
+};
+
 export async function listProjects(params: { status?: string; q?: string; page?: string }) {
-  const user = await requireUser();
-  const supabase = await createClient();
   const page = parsePage(params.page);
-  const [from, to] = rangeFor(page);
+  const [from] = rangeFor(page);
   const status = params.status === "archived" ? "archived" : "active";
-  let query = supabase
-    .from("projects")
-    .select("id, title, description, project_type, status, brand_id, updated_at, created_at, brands(name)", { count: "exact" })
-    .eq("user_id", user.id)
-    .eq("status", status)
-    .order("updated_at", { ascending: false })
-    .range(from, to);
   const q = sanitizeSearch(params.q);
-  if (q) query = query.ilike("title", `%${q}%`);
-  const { data, error, count } = await query;
-  if (error) throw new DataError("projects.list", error);
-  return { ...paginated(data, count, page), status };
+  return withUser(async (tx, user) => {
+    const where = `p.user_id = $1 and p.status = $2 ${q ? "and p.title ilike $3" : ""}`;
+    const args: unknown[] = q ? [user.id, status, like(q)] : [user.id, status];
+    const [items, total] = await Promise.all([
+      many<ProjectListItem>(
+        tx,
+        `select p.id, p.title, p.description, p.project_type, p.status, p.brand_id, p.updated_at, p.created_at,
+                case when b.id is null then null else json_build_object('name', b.name) end as brands
+           from public.projects p left join public.brands b on b.id = p.brand_id
+          where ${where} order by p.updated_at desc limit ${PAGE_SIZE} offset ${from}`,
+        args,
+      ),
+      count(tx, `select count(*)::int as n from public.projects p where ${where}`, args),
+    ]);
+    return { ...paginated(items, total, page), status };
+  });
 }
 
 export async function getProject(id: string) {
   if (!isUuid(id)) return null;
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("projects")
-    .select("*, brands(id, name)")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (error) throw new DataError("projects.get", error);
-  return data;
+  return withUser((tx, user) =>
+    one<ProjectRow & { brands: { id: string; name: string } | null }>(
+      tx,
+      `select p.*, case when b.id is null then null else json_build_object('id', b.id, 'name', b.name) end as brands
+         from public.projects p left join public.brands b on b.id = p.brand_id
+        where p.id = $1 and p.user_id = $2`,
+      [id, user.id],
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- campaigns
 
 export async function listCampaigns(params: { page?: string }) {
-  const user = await requireUser();
-  const supabase = await createClient();
   const page = parsePage(params.page);
-  const [from, to] = rangeFor(page);
-  const { data, error, count } = await supabase
-    .from("campaigns")
-    .select("id, title, objective, platform, status, created_at, updated_at, brands(name), projects(title)", { count: "exact" })
-    .eq("user_id", user.id)
-    .order("updated_at", { ascending: false })
-    .range(from, to);
-  if (error) throw new DataError("campaigns.list", error);
-  return paginated(data, count, page);
+  const [from] = rangeFor(page);
+  return withUser(async (tx, user) => {
+    const [items, total] = await Promise.all([
+      many<
+        Pick<CampaignRow, "id" | "title" | "objective" | "platform" | "status" | "created_at" | "updated_at"> & {
+          brands: { name: string } | null;
+          projects: { title: string } | null;
+        }
+      >(
+        tx,
+        `select c.id, c.title, c.objective, c.platform, c.status, c.created_at, c.updated_at,
+                case when b.id is null then null else json_build_object('name', b.name) end as brands,
+                case when p.id is null then null else json_build_object('title', p.title) end as projects
+           from public.campaigns c
+           left join public.brands b on b.id = c.brand_id
+           left join public.projects p on p.id = c.project_id
+          where c.user_id = $1 order by c.updated_at desc limit ${PAGE_SIZE} offset ${from}`,
+        [user.id],
+      ),
+      count(tx, "select count(*)::int as n from public.campaigns where user_id = $1", [user.id]),
+    ]);
+    return paginated(items, total, page);
+  });
 }
 
 export async function getCampaign(id: string) {
   if (!isUuid(id)) return null;
-  const user = await requireUser();
-  const supabase = await createClient();
-  const [campaign, assets] = await Promise.all([
-    supabase
-      .from("campaigns")
-      .select("*, brands(id, name), projects(id, title)")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("generated_assets")
-      .select("id, title, content, is_favorite, model, created_at, project_id")
-      .eq("campaign_id", id)
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(20),
-  ]);
-  if (campaign.error) throw new DataError("campaigns.get", campaign.error);
-  if (assets.error) throw new DataError("campaigns.assets", assets.error);
-  return campaign.data ? { ...campaign.data, assets: assets.data } : null;
+  return withUser(async (tx, user) => {
+    const campaign = await one<CampaignRow & { brands: { id: string; name: string } | null; projects: { id: string; title: string } | null }>(
+      tx,
+      `select c.*,
+              case when b.id is null then null else json_build_object('id', b.id, 'name', b.name) end as brands,
+              case when p.id is null then null else json_build_object('id', p.id, 'title', p.title) end as projects
+         from public.campaigns c
+         left join public.brands b on b.id = c.brand_id
+         left join public.projects p on p.id = c.project_id
+        where c.id = $1 and c.user_id = $2`,
+      [id, user.id],
+    );
+    if (!campaign) return null;
+    const assets = await many<Pick<GeneratedAssetRow, "id" | "title" | "content" | "is_favorite" | "model" | "created_at" | "project_id">>(
+      tx,
+      `select id, title, content, is_favorite, model, created_at, project_id
+         from public.generated_assets where campaign_id = $1 and user_id = $2 order by created_at desc limit 20`,
+      [id, user.id],
+    );
+    return { ...campaign, assets };
+  });
 }
 
 // ---------------------------------------------------------------- assets
 
 const ASSET_TYPES: AssetType[] = ["campaign", "visual_prompt", "assistant_note", "text"];
-const SORTS = { newest: ["created_at", false], oldest: ["created_at", true], title: ["title", true] } as const;
+const SORTS: Record<string, string> = { newest: "a.created_at desc", oldest: "a.created_at asc", title: "a.title asc" };
 
-export type AssetListParams = {
-  q?: string;
-  type?: string;
-  project?: string;
-  favorites?: boolean;
-  sort?: string;
-  page?: string;
-};
+export type AssetListParams = { q?: string; type?: string; project?: string; favorites?: boolean; sort?: string; page?: string };
 
 export async function listAssets(params: AssetListParams) {
-  const user = await requireUser();
-  const supabase = await createClient();
   const page = parsePage(params.page);
-  const [from, to] = rangeFor(page);
-  const [column, ascending] = SORTS[(params.sort as keyof typeof SORTS) ?? "newest"] ?? SORTS.newest;
-
-  let query = supabase
-    .from("generated_assets")
-    .select("id, asset_type, title, search_text, is_favorite, created_at, project_id, campaign_id, projects(title)", {
-      count: "exact",
-    })
-    .eq("user_id", user.id)
-    .order(column, { ascending })
-    .range(from, to);
-
-  const q = sanitizeSearch(params.q);
-  if (q) query = query.or(`title.ilike.%${q}%,search_text.ilike.%${q}%`);
-  if (params.type && (ASSET_TYPES as string[]).includes(params.type)) query = query.eq("asset_type", params.type as AssetType);
-  if (params.project && isUuid(params.project)) query = query.eq("project_id", params.project);
-  if (params.favorites) query = query.eq("is_favorite", true);
-
-  const { data, error, count } = await query;
-  if (error) throw new DataError("assets.list", error);
-  return paginated(
-    data.map(({ search_text, ...rest }) => ({ ...rest, preview: search_text.slice(0, 220) })),
-    count,
-    page,
-  );
+  const [from] = rangeFor(page);
+  const order = SORTS[params.sort ?? "newest"] ?? SORTS.newest;
+  return withUser(async (tx, user) => {
+    const conds = ["a.user_id = $1"];
+    const args: unknown[] = [user.id];
+    const q = sanitizeSearch(params.q);
+    if (q) {
+      args.push(like(q));
+      conds.push(`(a.title ilike $${args.length} or a.search_text ilike $${args.length})`);
+    }
+    if (params.type && (ASSET_TYPES as string[]).includes(params.type)) {
+      args.push(params.type);
+      conds.push(`a.asset_type = $${args.length}`);
+    }
+    if (params.project && isUuid(params.project)) {
+      args.push(params.project);
+      conds.push(`a.project_id = $${args.length}`);
+    }
+    if (params.favorites) conds.push("a.is_favorite");
+    const where = conds.join(" and ");
+    const [items, total] = await Promise.all([
+      many<{
+        id: string;
+        asset_type: AssetType;
+        title: string;
+        preview: string;
+        is_favorite: boolean;
+        created_at: string;
+        project_id: string | null;
+        campaign_id: string | null;
+        projects: { title: string } | null;
+      }>(
+        tx,
+        `select a.id, a.asset_type, a.title, left(a.search_text, 220) as preview, a.is_favorite, a.created_at,
+                a.project_id, a.campaign_id,
+                case when p.id is null then null else json_build_object('title', p.title) end as projects
+           from public.generated_assets a left join public.projects p on p.id = a.project_id
+          where ${where} order by ${order} limit ${PAGE_SIZE} offset ${from}`,
+        args,
+      ),
+      count(tx, `select count(*)::int as n from public.generated_assets a where ${where}`, args),
+    ]);
+    return paginated(items, total, page);
+  });
 }
 
 export async function getAsset(id: string) {
   if (!isUuid(id)) return null;
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("generated_assets")
-    .select("*, projects(id, title), brands(id, name), campaigns(id, title)")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (error) throw new DataError("assets.get", error);
-  return data;
+  return withUser((tx, user) =>
+    one<
+      GeneratedAssetRow & {
+        projects: { id: string; title: string } | null;
+        brands: { id: string; name: string } | null;
+        campaigns: { id: string; title: string } | null;
+      }
+    >(
+      tx,
+      `select a.*,
+              case when p.id is null then null else json_build_object('id', p.id, 'title', p.title) end as projects,
+              case when b.id is null then null else json_build_object('id', b.id, 'name', b.name) end as brands,
+              case when c.id is null then null else json_build_object('id', c.id, 'title', c.title) end as campaigns
+         from public.generated_assets a
+         left join public.projects p on p.id = a.project_id
+         left join public.brands b on b.id = a.brand_id
+         left join public.campaigns c on c.id = a.campaign_id
+        where a.id = $1 and a.user_id = $2`,
+      [id, user.id],
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- prompt templates
 
 export async function listPromptTemplates(params: { q?: string; category?: string; language?: string; mine?: boolean }) {
-  const user = await requireUser();
-  const supabase = await createClient();
-  let query = supabase
-    .from("prompt_templates")
-    .select("id, user_id, title, description, category, template, variables, language, tags, visibility, created_at")
-    .order("visibility", { ascending: true })
-    .order("created_at", { ascending: false })
-    .limit(200);
-  const q = sanitizeSearch(params.q);
-  if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
-  if (params.category) query = query.eq("category", params.category);
-  if (params.language) query = query.eq("language", params.language);
-  if (params.mine) query = query.eq("user_id", user.id);
-  const { data, error } = await query;
-  if (error) throw new DataError("prompts.list", error);
-  return data;
+  return withUser((tx, user) => {
+    const conds = ["true"];
+    const args: unknown[] = [];
+    const q = sanitizeSearch(params.q);
+    if (q) {
+      args.push(like(q));
+      conds.push(`(title ilike $${args.length} or description ilike $${args.length})`);
+    }
+    if (params.category) {
+      args.push(params.category);
+      conds.push(`category = $${args.length}`);
+    }
+    if (params.language) {
+      args.push(params.language);
+      conds.push(`language = $${args.length}`);
+    }
+    if (params.mine) {
+      args.push(user.id);
+      conds.push(`user_id = $${args.length}`);
+    }
+    return many<PromptTemplateRow>(
+      tx,
+      `select id, user_id, title, description, category, template, variables, language, tags, visibility, created_at, updated_at
+         from public.prompt_templates where ${conds.join(" and ")}
+        order by visibility asc, created_at desc limit 200`,
+      args,
+    );
+  });
 }
 
 // ---------------------------------------------------------------- overview
 
 export async function getOverview() {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const [projects, assets, brands, campaigns, jobs] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("id, title, project_type, updated_at", { count: "exact" })
-      .eq("user_id", user.id)
-      .eq("status", "active")
-      .order("updated_at", { ascending: false })
-      .limit(4),
-    supabase
-      .from("generated_assets")
-      .select("id, title, asset_type, is_favorite, created_at", { count: "exact" })
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(5),
-    supabase.from("brands").select("id, name", { count: "exact" }).eq("user_id", user.id).limit(1),
-    supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-    supabase
-      .from("generation_jobs")
-      .select("feature")
-      .eq("user_id", user.id)
-      .eq("status", "succeeded")
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
-  for (const r of [projects, assets, brands, campaigns, jobs]) if (r.error) throw new DataError("overview", r.error);
-
-  const featureCounts = new Map<string, number>();
-  for (const j of jobs.data ?? []) featureCounts.set(j.feature, (featureCounts.get(j.feature) ?? 0) + 1);
-
-  return {
-    recentProjects: projects.data ?? [],
-    projectCount: projects.count ?? 0,
-    recentAssets: assets.data ?? [],
-    assetCount: assets.count ?? 0,
-    firstBrand: brands.data?.[0] ?? null,
-    brandCount: brands.count ?? 0,
-    campaignCount: campaigns.count ?? 0,
-    topFeatures: [...featureCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3),
-  };
+  return withUser(async (tx, user) => {
+    const [projects, projectCount, assets, assetCount, firstBrand, brandCount, campaignCount, features] = await Promise.all([
+      many<Pick<ProjectRow, "id" | "title" | "project_type" | "updated_at">>(
+        tx,
+        "select id, title, project_type, updated_at from public.projects where user_id = $1 and status = 'active' order by updated_at desc limit 4",
+        [user.id],
+      ),
+      count(tx, "select count(*)::int as n from public.projects where user_id = $1 and status = 'active'", [user.id]),
+      many<Pick<GeneratedAssetRow, "id" | "title" | "asset_type" | "is_favorite" | "created_at">>(
+        tx,
+        "select id, title, asset_type, is_favorite, created_at from public.generated_assets where user_id = $1 order by created_at desc limit 5",
+        [user.id],
+      ),
+      count(tx, "select count(*)::int as n from public.generated_assets where user_id = $1", [user.id]),
+      one<{ id: string; name: string }>(tx, "select id, name from public.brands where user_id = $1 order by created_at limit 1", [user.id]),
+      count(tx, "select count(*)::int as n from public.brands where user_id = $1", [user.id]),
+      count(tx, "select count(*)::int as n from public.campaigns where user_id = $1", [user.id]),
+      many<{ feature: string; n: number }>(
+        tx,
+        `select feature, count(*)::int as n from (
+           select feature from public.generation_jobs where user_id = $1 and status = 'succeeded' order by created_at desc limit 200
+         ) j group by feature order by n desc limit 3`,
+        [user.id],
+      ),
+    ]);
+    return {
+      recentProjects: projects,
+      projectCount,
+      recentAssets: assets,
+      assetCount,
+      firstBrand,
+      brandCount,
+      campaignCount,
+      topFeatures: features.map((f) => [f.feature, f.n] as [string, number]),
+    };
+  });
 }
 
 export async function getProfile() {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, email, display_name, locale, plan_id, created_at")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (error) throw new DataError("profile.get", error);
-  return data;
+  return withUser((tx, user) =>
+    one<{ id: string; email: string | null; display_name: string | null; locale: "en" | "tr"; plan_id: string; created_at: string }>(
+      tx,
+      "select id, email, display_name, locale, plan_id, created_at from public.profiles where id = $1",
+      [user.id],
+    ),
+  );
 }
+
+export type { Json };

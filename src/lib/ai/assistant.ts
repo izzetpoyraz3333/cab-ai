@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { campaignObjectives, platforms } from "@/config/options";
-import type { createClient } from "@/lib/supabase/server";
+import { asUser, many, type RequestContext } from "@/lib/db";
 import { sanitizeSearch } from "@/lib/data/shared";
 import type { TextProvider } from "./types";
 import { DATA_HANDLING_RULES, escapeForTag } from "./prompts/shared";
@@ -60,7 +60,6 @@ export type AssistantAnswer = {
 
 export type AssistantLink = { key: keyof typeof DESTINATIONS | "draft"; href: string };
 
-type RlsClient = Awaited<ReturnType<typeof createClient>>;
 
 const TOOL_CATALOG = `VYRA tools:
 - campaign_studio: generate a full marketing campaign (headlines, copy, CTAs, platform adaptations) from a brief.
@@ -70,54 +69,46 @@ const TOOL_CATALOG = `VYRA tools:
 - library: every saved generation, searchable; favorites and history.
 - projects: group generations by client or launch.`;
 
-/** Execute a routed tool. Read-only; every query is scoped by RLS to the signed-in user. */
-async function runTool(tool: AssistantTool, query: string, supabase: RlsClient, userId: string): Promise<string> {
-  switch (tool) {
-    case "list_projects": {
-      const { data } = await supabase
-        .from("projects")
-        .select("title, project_type, status, updated_at")
-        .eq("user_id", userId)
-        .order("updated_at", { ascending: false })
-        .limit(10);
-      return data?.length ? data.map((p) => `- ${p.title} (${p.project_type}, ${p.status})`).join("\n") : "The user has no projects yet.";
+/** Execute a routed tool. Read-only; every query runs under RLS as the signed-in user. */
+async function runTool(tool: AssistantTool, query: string, ctx: RequestContext): Promise<string> {
+  if (tool === "recommend_tool" || tool === "draft_campaign" || tool === "none") return "";
+  return asUser(ctx, async (tx) => {
+    if (tool === "list_projects") {
+      const rows = await many<{ title: string; project_type: string; status: string }>(
+        tx,
+        "select title, project_type, status from public.projects where user_id = $1 order by updated_at desc limit 10",
+        [ctx.userId],
+      );
+      return rows.length ? rows.map((p) => `- ${p.title} (${p.project_type}, ${p.status})`).join("\n") : "The user has no projects yet.";
     }
-    case "summarize_recent": {
-      const { data } = await supabase
-        .from("generated_assets")
-        .select("title, asset_type, search_text, created_at")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(5);
-      return data?.length
-        ? data.map((a) => `- [${a.asset_type}] ${a.title}: ${a.search_text.slice(0, 400)}`).join("\n")
+    if (tool === "summarize_recent") {
+      const rows = await many<{ title: string; asset_type: string; search_text: string }>(
+        tx,
+        "select title, asset_type, search_text from public.generated_assets where user_id = $1 order by created_at desc limit 5",
+        [ctx.userId],
+      );
+      return rows.length
+        ? rows.map((a) => `- [${a.asset_type}] ${a.title}: ${a.search_text.slice(0, 400)}`).join("\n")
         : "The user has not generated anything yet.";
     }
-    case "find_content": {
-      const q = sanitizeSearch(query);
-      if (!q) return "No search term was provided.";
-      const { data } = await supabase
-        .from("generated_assets")
-        .select("title, asset_type, search_text")
-        .eq("user_id", userId)
-        .or(`title.ilike.%${q}%,search_text.ilike.%${q}%`)
-        .order("created_at", { ascending: false })
-        .limit(5);
-      return data?.length
-        ? data.map((a) => `- [${a.asset_type}] ${a.title}: ${a.search_text.slice(0, 300)}`).join("\n")
-        : `No saved content matches "${q}".`;
-    }
-    case "recommend_tool":
-    case "draft_campaign":
-    case "none":
-      return "";
-  }
+    const q = sanitizeSearch(query);
+    if (!q) return "No search term was provided.";
+    const rows = await many<{ title: string; asset_type: string; search_text: string }>(
+      tx,
+      `select title, asset_type, search_text from public.generated_assets
+        where user_id = $1 and (title ilike $2 or search_text ilike $2) order by created_at desc limit 5`,
+      [ctx.userId, `%${q}%`],
+    );
+    return rows.length
+      ? rows.map((a) => `- [${a.asset_type}] ${a.title}: ${a.search_text.slice(0, 300)}`).join("\n")
+      : `No saved content matches "${q}".`;
+  });
 }
 
 export async function runAssistant(
   provider: TextProvider,
   question: string,
-  ctx: { supabase: RlsClient; userId: string; signal?: AbortSignal; replyLanguage: string },
+  ctx: { ctx: RequestContext; signal?: AbortSignal; replyLanguage: string },
 ) {
   const safeQuestion = escapeForTag(question);
 
@@ -139,7 +130,7 @@ export async function runAssistant(
   });
 
   const tool = routed.data.tool;
-  const toolResult = await runTool(tool, routed.data.query, ctx.supabase, ctx.userId);
+  const toolResult = await runTool(tool, routed.data.query, ctx.ctx);
 
   const answered = await provider.generateStructured({
     system: [

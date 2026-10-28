@@ -8,7 +8,8 @@ import { describedBy, Field, Input, Select } from "@/components/ui/form-controls
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { useI18n } from "@/i18n/client";
 import { localeNames, locales } from "@/i18n/config";
-import { signOutEverywhere, updateProfile } from "@/lib/actions/workspace";
+import { signOutEverywhere } from "@/lib/actions/auth";
+import { updateProfile } from "@/lib/actions/workspace";
 import { idleState, type ActionState } from "@/lib/actions/types";
 
 export function ProfileForm({ displayName, email, locale }: { displayName: string; email: string; locale: string }) {

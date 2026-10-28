@@ -13,6 +13,7 @@ import {
   ScrollText,
   Settings,
   Shield,
+  ShieldCheck,
   Sparkles,
   Star,
   Users,
@@ -71,6 +72,7 @@ export const adminNavigation: NavGroup[] = [
     items: [
       { key: "overview", href: "/admin", icon: Shield, exact: true },
       { key: "users", href: "/admin/users", icon: Users },
+      { key: "security", href: "/admin/security", icon: ShieldCheck },
       { key: "usage", href: "/admin/usage", icon: BarChart3 },
       { key: "projects", href: "/admin/projects", icon: FolderKanban },
       { key: "aiProviders", href: "/admin/ai-providers", icon: Bot },

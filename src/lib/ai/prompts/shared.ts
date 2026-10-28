@@ -1,4 +1,4 @@
-import type { BrandRow } from "@/lib/supabase/database.types";
+import type { BrandRow } from "@/lib/db/types";
 
 export type BrandContext = Pick<
   BrandRow,

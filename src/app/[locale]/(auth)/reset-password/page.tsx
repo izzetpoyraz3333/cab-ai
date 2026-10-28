@@ -6,30 +6,29 @@ import { ResetPasswordForm } from "@/components/auth/auth-forms";
 import { AuthConfigNotice, AuthHeading } from "@/components/auth/auth-shell";
 import { Alert, Skeleton } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
-import { getSessionUser } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
-  return { title: t.auth.resetMeta };
+  return { title: t.auth.resetMeta, robots: { index: false }, referrer: "no-referrer" };
 }
 
-export default async function ResetPasswordPage() {
+export default async function ResetPasswordPage(props: PageProps<"/[locale]/reset-password">) {
   const { t } = await getT();
   return (
     <>
       <AuthHeading title={t.auth.resetTitle} description={t.auth.resetBody} />
       <AuthConfigNotice />
       <Suspense fallback={<Skeleton className="h-48" />}>
-        <ResetBody />
+        <ResetBody searchParams={props.searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function ResetBody() {
-  // The reset email link signs the user in via /auth/callback before landing here.
-  const [user, { t }] = await Promise.all([getSessionUser(), getT()]);
-  if (!user) {
+async function ResetBody({ searchParams }: Pick<PageProps<"/[locale]/reset-password">, "searchParams">) {
+  // The emailed link carries a single-use token; it is checked (and consumed) on submit.
+  const [{ token }, { t }] = await Promise.all([searchParams, getT()]);
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{20,200}$/.test(token)) {
     return (
       <Alert tone="danger">
         <AlertCircle />
@@ -42,5 +41,5 @@ async function ResetBody() {
       </Alert>
     );
   }
-  return <ResetPasswordForm />;
+  return <ResetPasswordForm token={token} />;
 }

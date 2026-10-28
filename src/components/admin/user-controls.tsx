@@ -6,18 +6,20 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/form-controls";
 import { useI18n } from "@/i18n/client";
-import { setUserPlan, setUserSuspended } from "@/lib/actions/admin";
+import { revokeUserSessions, setUserBanned, setUserPlan, setUserSuspended } from "@/lib/actions/admin";
 
 export function UserControls({
   userId,
   planId,
   suspended,
+  banned,
   plans,
   isSelf,
 }: {
   userId: string;
   planId: string;
   suspended: boolean;
+  banned: boolean;
   plans: { id: string; name: string }[];
   isSelf: boolean;
 }) {
@@ -66,6 +68,40 @@ export function UserControls({
               return false;
             }
             toast.success(suspended ? a.lifted : a.suspendedToast);
+          }}
+        />
+      )}
+      {!isSelf && (
+        <ConfirmDialog
+          trigger={<Button variant={banned ? "secondary" : "danger"}>{banned ? a.unblockSignIn : a.blockSignIn}</Button>}
+          title={banned ? a.unblockTitle : a.blockTitle}
+          description={banned ? a.unblockBody : a.blockBody}
+          confirmLabel={banned ? a.unblockSignIn : a.blockSignIn}
+          destructive={!banned}
+          onConfirm={async () => {
+            const result = await setUserBanned(userId, !banned);
+            if (!result.ok) {
+              toast.error(result.error);
+              return false;
+            }
+            toast.success(banned ? a.unblocked : a.blocked);
+          }}
+        />
+      )}
+      {!isSelf && (
+        <ConfirmDialog
+          trigger={<Button variant="secondary">{a.revokeSessions}</Button>}
+          title={a.revokeSessionsTitle}
+          description={a.revokeSessionsBody}
+          confirmLabel={a.revokeSessions}
+          destructive
+          onConfirm={async () => {
+            const result = await revokeUserSessions(userId);
+            if (!result.ok) {
+              toast.error(result.error);
+              return false;
+            }
+            toast.success(a.sessionsRevoked);
           }}
         />
       )}

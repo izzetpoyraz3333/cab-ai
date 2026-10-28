@@ -3,11 +3,30 @@ import { z } from "zod";
 import { aiConfig } from "@/config/ai";
 
 /**
- * Server-only secrets, validated lazily on first use so a missing optional secret
+ * Server-only configuration, validated lazily on first use so a missing optional secret
  * surfaces as a clear feature-level "not configured" state rather than a crash.
+ * Error messages name variables, never their values.
  */
+const bool = z
+  .enum(["true", "false", "1", "0"])
+  .optional()
+  .transform((v) => v === "true" || v === "1");
+
 const serverSchema = z.object({
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+  // --- database
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL").optional(),
+  DATABASE_SSL: z.enum(["require", "no-verify", "disable"]).default("require"),
+  DB_AUTO_MIGRATE: bool,
+  DATA_DIR: z.string().default(".data"),
+  // --- auth & crypto
+  APP_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
+  GOOGLE_CLIENT_ID: z.string().min(10).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(10).optional(),
+  TURNSTILE_SECRET_KEY: z.string().min(10).optional(),
+  // --- email
+  SMTP_URL: z.string().regex(/^smtps?:\/\//, "must be an smtp:// or smtps:// URL").optional(),
+  MAIL_FROM: z.string().min(3).default("VYRA AI <no-reply@localhost>"),
+  // --- AI
   GEMINI_API_KEY: z.string().min(10).optional(),
   GEMINI_MODEL: z
     .string()
@@ -22,17 +41,32 @@ let cached: ServerEnv | undefined;
 
 export function getServerEnv(): ServerEnv {
   if (cached) return cached;
-  const parsed = serverSchema.safeParse({
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || undefined,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY || undefined,
-    GEMINI_MODEL: process.env.GEMINI_MODEL || undefined,
-    AI_TIMEOUT_MS: process.env.AI_TIMEOUT_MS || undefined,
-  });
+  const read = (k: string) => process.env[k] || undefined;
+  const parsed = serverSchema.safeParse(Object.fromEntries(Object.keys(serverSchema.shape).map((k) => [k, read(k)])));
   if (!parsed.success) {
-    // Report which variables are wrong without echoing their values.
-    const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    const names = parsed.error.issues.map((i) => `${i.path.join(".")} (${i.message})`).join(", ");
     throw new Error(`Invalid server environment variables: ${names}`);
   }
   cached = parsed.data;
   return cached;
+}
+
+const DEV_SECRET = "vyra-development-only-secret-do-not-use-in-production";
+
+/**
+ * Root secret for encryption keys and signed cookies. Required in production; a fixed
+ * development secret is used locally so the app runs with zero configuration.
+ */
+export function getAppSecret(): string {
+  const secret = getServerEnv().APP_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("APP_SECRET must be set in production (at least 32 random characters).");
+  }
+  return DEV_SECRET;
+}
+
+export function isGoogleConfigured() {
+  const env = getServerEnv();
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }

@@ -8,7 +8,7 @@ export const emailSchema = z
   .max(254, "v.emailTooLong")
   .pipe(z.email("v.emailInvalid"));
 
-// bcrypt (used by Supabase Auth) only considers the first 72 bytes.
+// An upper bound keeps the scrypt cost per request predictable.
 export const passwordSchema = z
   .string()
   .min(8, "v.passwordMin")

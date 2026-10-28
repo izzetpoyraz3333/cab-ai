@@ -6,36 +6,42 @@ Legend: ✅ implemented and verified locally · 🟡 implemented, needs external
 | --- | --- | --- |
 | Marketing site (/, features, pricing, about, contact, privacy, terms, 404, 403) | ✅ | E2E: loads, 404, mobile nav, no horizontal overflow |
 | Design system & primitives | ✅ | Tokens in `globals.css`; dark only |
-| Supabase SSR auth (register, login, logout, forgot/reset, callback, global sign-out) | 🟡 | Validation verified by E2E; live auth needs a project |
-| Route protection (proxy + DAL) | ✅ / 🟡 | Anonymous redirects verified; signed-in flows need a project |
-| Database schema, RLS, triggers | ✅ | 36 PGlite tests on the real migrations |
+| Self-hosted database (PostgreSQL or embedded PGlite) + migrator | ✅ | Real migrations in every DB test and in E2E (fresh embedded DB per run); `db:migrate` smoke-tested |
+| Email + password auth (register, verify, login, logout, forgot/reset, change, sign out everywhere) | ✅ | Registration and unverified/incorrect sign-in verified by E2E against the real embedded DB |
+| Google sign-in (OAuth + PKCE) | 🟡 | State signing and ID-token validation unit-tested; forged/unconfigured flows E2E-tested; live run needs a Google OAuth client |
+| Two-factor auth (TOTP + recovery codes), DB-level enforcement | ✅ | RFC 6238 vectors, replay guard, encryption, restrictive RLS tested |
+| Rate limits, Turnstile, CSRF, security headers | ✅ / 🟡 | Rate limiter and headers tested; Turnstile needs keys |
+| Transactional email | 🟡 | Console output in dev verified; SMTP needs a server |
+| Route protection (proxy + DAL) | ✅ | Anonymous redirects verified |
+| Database schema, RLS, triggers | ✅ | PGlite tests on the real migrations |
 | Credit accounting (reserve/complete/fail, idempotency, quotas, rate limits) | ✅ | PGlite + orchestrator unit tests |
 | AI provider layer (Gemini) | 🟡 | Error mapping, schema conversion and prompts unit-tested; **not called against the live API** (no key) |
-| Campaign Studio | 🟡 | Full UI + API; needs Gemini + Supabase for a real run |
-| Visual Lab prompt builder | 🟡 | Same as above |
+| Campaign Studio, Visual Lab prompt builder, Assistant | 🟡 | Full UI + API; need `GEMINI_API_KEY` for a real run |
 | Image generation | ⛔ | No provider chosen; UI states this clearly |
-| Brands, projects (archive/restore), library, favorites, history, campaigns | 🟡 | Needs Supabase |
-| Prompt library + safe substitution | ✅ / 🟡 | Component test for the runner; data needs Supabase |
-| Assistant (bounded tool router) | 🟡 | Needs Gemini + Supabase |
-| Usage page, billing (demo state) | 🟡 | Billing intentionally has no payment provider |
-| Admin (overview, users, usage, projects, providers, plans, system/audit) | 🟡 | Needs service role key |
+| Brands, projects (archive/restore), library, favorites, history, campaigns | ✅ / 🟡 | SQL + RLS tested; signed-in UI flows covered by the authenticated E2E suite once test accounts exist |
+| Prompt library + safe substitution | ✅ | Component test for the runner |
+| Usage page, billing (demo state) | ✅ | Billing intentionally has no payment provider |
+| Admin (overview, users, sessions, security, usage, projects, providers, plans, system/audit) | ✅ / 🟡 | Guards, last-admin and audit triggers DB-tested; `admin:grant` smoke-tested |
 | Stripe / subscriptions | ⛔ | Requires provider choice and approval |
-| Brand logo upload (Storage) | ⛔ | Planned |
-| English / Turkish interface | ✅ | Every page, form, validation message, toast, API error and admin screen; E2E-tested |
-| Authenticated E2E suite | 🟡 | Written; skipped until test users are configured |
+| Brand logo upload (file storage) | ⛔ | Planned |
+| English / Turkish interface | ✅ | Every page, form, validation message, toast, API error, email and admin screen |
+| Authenticated E2E suite | 🟡 | Written; skipped until test accounts are configured |
 
 ## Checks run on 2026-10-28
 
+See the final section of the latest commit message / report for exact numbers:
+
 - `npm run lint` — pass
 - `npm run typecheck` — pass
-- `npm test` — 103/103 pass (unit, component, i18n, PGlite database)
+- `npm test` — unit, component, i18n and PGlite database tests: all pass
 - `npm run build` — pass
-- `npx playwright test` — 16 passed (incl. 5 language tests), 4 skipped (authenticated, no test project)
-- `npm audit --omit=dev` — 0 vulnerabilities (after upgrading zod to 4.6.7)
+- `npx playwright test` — all pass except the 4 authenticated specs (skipped: no test accounts)
+- `npm audit` — 0 vulnerabilities
 
 ## Next steps
 
-1. Create a Supabase project, apply migrations, set env vars, grant yourself admin.
-2. Add `GEMINI_API_KEY` and run the manual smoke test in the README.
-3. Create two test users and run the authenticated E2E suite.
-4. Decide on billing (e.g. Stripe test mode) and an image provider.
+1. Set `APP_SECRET`, `NEXT_PUBLIC_SITE_URL`, `SMTP_URL`, and (for multi-instance) `DATABASE_URL`.
+2. Register, then `npm run admin:grant -- you@example.com`; enrol 2FA on first `/admin` visit.
+3. Add `GEMINI_API_KEY` and run the manual smoke test in the README.
+4. Optional: Google OAuth client, Turnstile keys.
+5. Decide on billing (e.g. Stripe test mode) and an image provider.

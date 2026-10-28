@@ -6,12 +6,9 @@ import { ListSkeleton } from "@/components/dashboard/page-skeleton";
 import { Pagination } from "@/components/dashboard/pagination";
 import { PageHeader } from "@/components/ui/feedback";
 import { Card, Skeleton } from "@/components/ui/surfaces";
-import { isTextAIConfigured } from "@/lib/ai/provider";
 import { requireAdmin } from "@/lib/auth/session";
 import { getAuditLog, listContactMessages } from "@/lib/data/admin";
-import { isSupabaseConfigured, publicEnv } from "@/lib/env/public";
-import { isServiceRoleConfigured } from "@/lib/supabase/admin";
-import { fmt } from "@/i18n";
+import { getConfigChecks } from "@/lib/security/config-checks";
 import { formatDateTime } from "@/i18n/format";
 import { truncate } from "@/lib/utils";
 
@@ -42,13 +39,7 @@ async function ConfigStatus() {
   await requireAdmin();
   const { t } = await getT();
   const a = t.admin;
-  // Booleans only — secret values are never read into the page.
-  const checks = [
-    { label: a.checks.supabase, ok: isSupabaseConfigured() },
-    { label: a.checks.serviceRole, ok: isServiceRoleConfigured() },
-    { label: a.checks.gemini, ok: isTextAIConfigured() },
-    { label: fmt(a.checks.siteUrl, { url: publicEnv.siteUrl }), ok: !publicEnv.siteUrl.includes("localhost") || process.env.NODE_ENV !== "production" },
-  ];
+  const checks = getConfigChecks(a);
   return (
     <Card className="mb-6 p-5">
       <h2 className="text-[15px] font-semibold">{a.configuration}</h2>

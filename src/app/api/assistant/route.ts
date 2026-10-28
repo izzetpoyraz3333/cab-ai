@@ -1,9 +1,8 @@
 import { runAssistant } from "@/lib/ai/assistant";
 import { GenerationError } from "@/lib/ai/errors";
 import { getActionLocale } from "@/i18n/server";
-import { getSessionUser } from "@/lib/auth/session";
+import { contextOf, getSessionUser } from "@/lib/auth/session";
 import { handleRoute, jsonOk, readJson, validationError } from "@/lib/http";
-import { createClient } from "@/lib/supabase/server";
 import { parseIdempotencyKey, runGeneration } from "@/lib/usage/generation";
 import { assistantQuestionSchema } from "@/lib/validation/assistant";
 import { truncate } from "@/lib/utils";
@@ -11,11 +10,12 @@ import { truncate } from "@/lib/utils";
 export const POST = handleRoute(async (request) => {
   const user = await getSessionUser();
   if (!user) throw new GenerationError("unauthorized");
+  // The service-role accounting path bypasses RLS, so enforce the MFA requirement here too.
+  if (user.mfaPending) throw new GenerationError("mfa_required");
 
   const parsed = assistantQuestionSchema.safeParse(await readJson(request, 8_000));
   if (!parsed.success) throw validationError(parsed.error);
   const { question } = parsed.data;
-  const supabase = await createClient();
   const replyLanguage = (await getActionLocale()) === "tr" ? "Turkish" : "English";
 
   const outcome = await runGeneration({
@@ -23,7 +23,7 @@ export const POST = handleRoute(async (request) => {
     feature: "assistant",
     idempotencyKey: parseIdempotencyKey(request.headers.get("idempotency-key")),
     inputMetadata: { question_length: question.length },
-    generate: (provider) => runAssistant(provider, question, { supabase, userId: user.id, signal: request.signal, replyLanguage }),
+    generate: (provider) => runAssistant(provider, question, { ctx: contextOf(user), signal: request.signal, replyLanguage }),
     // Replies are saved as assistant notes, which doubles as the conversation history.
     toAsset: (answer) => ({
       assetType: "assistant_note",

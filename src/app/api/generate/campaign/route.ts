@@ -2,9 +2,9 @@ import { z } from "zod";
 import { GenerationError } from "@/lib/ai/errors";
 import { buildCampaignPrompt, campaignToText } from "@/lib/ai/prompts/campaign";
 import { BRAND_CONTEXT_COLUMNS, type BrandContext } from "@/lib/ai/prompts/shared";
-import { getSessionUser } from "@/lib/auth/session";
+import { contextOf, getSessionUser } from "@/lib/auth/session";
+import { asUser, one } from "@/lib/db";
 import { handleRoute, jsonOk, readJson, validationError } from "@/lib/http";
-import { createClient } from "@/lib/supabase/server";
 import { parseIdempotencyKey, runGeneration } from "@/lib/usage/generation";
 import { campaignInputSchema, campaignOutputSchema } from "@/lib/validation/campaign";
 
@@ -16,21 +16,21 @@ const bodySchema = campaignInputSchema.extend({
 export const POST = handleRoute(async (request) => {
   const user = await getSessionUser();
   if (!user) throw new GenerationError("unauthorized");
+  // The service-role accounting path bypasses RLS, so enforce the MFA requirement here too.
+  if (user.mfaPending) throw new GenerationError("mfa_required");
 
   const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) throw validationError(parsed.error);
   const { campaignId: existingCampaignId, ...input } = parsed.data;
 
-  // Every linked resource is loaded through the user's RLS client: if it isn't theirs, it isn't found.
-  const supabase = await createClient();
-  const [brand, project, campaign] = await Promise.all([
-    input.brandId
-      ? supabase.from("brands").select(BRAND_CONTEXT_COLUMNS).eq("id", input.brandId).maybeSingle<BrandContext>()
-      : null,
-    input.projectId ? supabase.from("projects").select("id").eq("id", input.projectId).maybeSingle() : null,
-    existingCampaignId ? supabase.from("campaigns").select("id").eq("id", existingCampaignId).maybeSingle() : null,
-  ]);
-  if ((input.brandId && !brand?.data) || (input.projectId && !project?.data) || (existingCampaignId && !campaign?.data)) {
+  // Linked resources are loaded under RLS as the user: if it isn't theirs, it isn't found.
+  const ctx = contextOf(user);
+  const { brand, project, campaign } = await asUser(ctx, async (tx) => ({
+    brand: input.brandId ? await one<BrandContext>(tx, `select ${BRAND_CONTEXT_COLUMNS} from public.brands where id = $1`, [input.brandId]) : null,
+    project: input.projectId ? await one(tx, "select id from public.projects where id = $1", [input.projectId]) : null,
+    campaign: existingCampaignId ? await one(tx, "select id from public.campaigns where id = $1", [existingCampaignId]) : null,
+  }));
+  if ((input.brandId && !brand) || (input.projectId && !project) || (existingCampaignId && !campaign)) {
     throw new GenerationError("not_found");
   }
 
@@ -49,30 +49,30 @@ export const POST = handleRoute(async (request) => {
     prepare: async () => {
       if (existingCampaignId) {
         // Keep the stored brief in sync with what was regenerated.
-        await supabase
-          .from("campaigns")
-          .update({ title: input.name, objective: input.objective, platform: input.platform, input_data: input })
-          .eq("id", existingCampaignId);
+        await asUser(ctx, (tx) =>
+          tx.query("update public.campaigns set title = $1, objective = $2, platform = $3, input_data = $4::jsonb where id = $5", [
+            input.name,
+            input.objective,
+            input.platform,
+            JSON.stringify(input),
+            existingCampaignId,
+          ]),
+        );
         return existingCampaignId;
       }
-      const { data, error } = await supabase
-        .from("campaigns")
-        .insert({
-          title: input.name,
-          objective: input.objective,
-          platform: input.platform,
-          brand_id: input.brandId ?? null,
-          project_id: input.projectId ?? null,
-          input_data: input,
-        })
-        .select("id")
-        .single();
-      if (error || !data) throw new GenerationError("internal", { cause: error });
-      return data.id;
+      const created = await asUser(ctx, (tx) =>
+        one<{ id: string }>(
+          tx,
+          "insert into public.campaigns (title, objective, platform, brand_id, project_id, input_data) values ($1, $2, $3, $4, $5, $6::jsonb) returning id",
+          [input.name, input.objective, input.platform, input.brandId ?? null, input.projectId ?? null, JSON.stringify(input)],
+        ),
+      );
+      if (!created) throw new GenerationError("internal");
+      return created.id;
     },
     generate: (provider) =>
       provider.generateStructured({
-        ...buildCampaignPrompt(input, brand?.data ?? null),
+        ...buildCampaignPrompt(input, brand),
         schema: campaignOutputSchema,
         signal: request.signal,
       }),

@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { ServiceRoleNotice } from "@/components/admin/service-role-notice";
 import { AppShell } from "@/components/layout/app-shell";
 import { SidebarAccount, SidebarAccountSkeleton } from "@/components/layout/sidebar-account";
 
@@ -19,9 +18,6 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
         </Suspense>
       }
     >
-      <Suspense fallback={null}>
-        <ServiceRoleNotice />
-      </Suspense>
       {children}
     </AppShell>
   );

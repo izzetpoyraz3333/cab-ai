@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { fieldErrorsFrom } from "@/lib/actions/types";
 import { GenerationError, toErrorBody } from "@/lib/ai/errors";
+import { isSameOrigin } from "@/lib/security/request";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -31,9 +32,16 @@ export function validationError(error: z.ZodError) {
   return new GenerationError("invalid_input", { fieldErrors: fieldErrorsFrom(error) });
 }
 
-/** Wrap a route handler so every thrown error becomes a safe JSON response. */
+/**
+ * Wrap a route handler so every thrown error becomes a safe JSON response. State-changing
+ * requests from another origin are rejected before the handler runs (CSRF defence in depth
+ * on top of the SameSite session cookie).
+ */
 export function handleRoute(handler: (request: Request) => Promise<Response>) {
   return async (request: Request) => {
+    if (request.method !== "GET" && request.method !== "HEAD" && !isSameOrigin(request)) {
+      return jsonError(new GenerationError("unauthorized"));
+    }
     try {
       return await handler(request);
     } catch (error) {

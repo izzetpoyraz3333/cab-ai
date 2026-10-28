@@ -6,8 +6,9 @@ import { Eye, EyeOff } from "lucide-react";
 import { describedBy, Field, Input } from "@/components/ui/form-controls";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { useI18n } from "@/i18n/client";
-import { requestPasswordReset, signIn, signUp, updatePassword } from "@/lib/actions/auth";
+import { requestPasswordReset, resetPassword, signIn, signUp, updatePassword } from "@/lib/actions/auth";
 import { idleState } from "@/lib/actions/types";
+import { Turnstile } from "./turnstile";
 
 function PasswordInput({ id, name, autoComplete, error, hint }: { id: string; name: string; autoComplete: string; error?: string; hint?: string }) {
   const { t } = useI18n();
@@ -55,6 +56,7 @@ export function LoginForm({ next }: { next?: string }) {
           {t.auth.forgotLink}
         </Link>
       </div>
+      <Turnstile resetKey={state} />
       <SubmitButton>{t.auth.signIn}</SubmitButton>
     </form>
   );
@@ -84,6 +86,7 @@ export function RegisterForm() {
       <Field label={t.auth.password} htmlFor="password" error={errors.password} hint={t.auth.passwordHint}>
         <PasswordInput id="password" name="password" autoComplete="new-password" error={errors.password} hint={t.auth.passwordHint} />
       </Field>
+      <Turnstile resetKey={state} />
       <SubmitButton>{t.auth.createAccount}</SubmitButton>
       <p className="text-center text-xs text-subtle">
         {t.auth.agree}{" "}
@@ -111,21 +114,23 @@ export function ForgotPasswordForm() {
       <Field label={t.auth.email} htmlFor="email" error={errors.email}>
         <Input {...describedBy("email", errors.email)} name="email" type="email" autoComplete="email" required defaultValue={state.values?.email} />
       </Field>
+      <Turnstile resetKey={state} />
       <SubmitButton>{t.auth.sendReset}</SubmitButton>
     </form>
   );
 }
 
-export function ResetPasswordForm() {
+/** Set a new password from an emailed reset link. Every session is ended afterwards. */
+export function ResetPasswordForm({ token }: { token: string }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(updatePassword, idleState);
+  const [state, action] = useActionState(resetPassword, idleState);
   const errors = state.fieldErrors ?? {};
   if (state.status === "success") {
     return (
       <div className="flex flex-col gap-4">
         <FormMessage state={state} />
-        <Link href="/dashboard" className="text-sm text-accent-text hover:underline">
-          {t.auth.continueToDashboard}
+        <Link href="/login" className="text-sm text-accent-text hover:underline">
+          {t.auth.backToSignIn}
         </Link>
       </div>
     );
@@ -133,13 +138,42 @@ export function ResetPasswordForm() {
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <FormMessage state={state} />
+      <input type="hidden" name="token" value={token} />
+      <NewPasswordFields errors={errors} />
+      <SubmitButton>{t.auth.updatePassword}</SubmitButton>
+    </form>
+  );
+}
+
+/** Change the password of the signed-in account; other sessions are signed out. */
+export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
+  const { t } = useI18n();
+  const [state, action] = useActionState(updatePassword, idleState);
+  const errors = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="flex flex-col gap-4" noValidate key={state.status === "success" ? "done" : "form"}>
+      <FormMessage state={state} />
+      {hasPassword && (
+        <Field label={t.auth.currentPassword} htmlFor="currentPassword" error={errors.currentPassword}>
+          <PasswordInput id="currentPassword" name="currentPassword" autoComplete="current-password" error={errors.currentPassword} />
+        </Field>
+      )}
+      <NewPasswordFields errors={errors} />
+      <SubmitButton>{t.auth.updatePassword}</SubmitButton>
+    </form>
+  );
+}
+
+function NewPasswordFields({ errors }: { errors: Record<string, string | undefined> }) {
+  const { t } = useI18n();
+  return (
+    <>
       <Field label={t.auth.newPassword} htmlFor="password" error={errors.password} hint={t.auth.passwordHint}>
         <PasswordInput id="password" name="password" autoComplete="new-password" error={errors.password} />
       </Field>
       <Field label={t.auth.confirmPassword} htmlFor="confirmPassword" error={errors.confirmPassword}>
         <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" error={errors.confirmPassword} />
       </Field>
-      <SubmitButton>{t.auth.updatePassword}</SubmitButton>
-    </form>
+    </>
   );
 }

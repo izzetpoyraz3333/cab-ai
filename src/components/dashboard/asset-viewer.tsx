@@ -3,7 +3,7 @@ import { CampaignResult } from "@/components/campaigns/campaign-result";
 import { VisualResult } from "@/components/visual-lab/visual-result";
 import { Alert } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
-import type { AssetType, Json } from "@/lib/supabase/database.types";
+import type { AssetType, Json } from "@/lib/db/types";
 import { campaignOutputSchema } from "@/lib/validation/campaign";
 import { visualOutputSchema } from "@/lib/validation/visual";
 import type { ProjectOption } from "./asset-toolbar";

@@ -1,8 +1,8 @@
 import "server-only";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth/session";
-import { createClient } from "@/lib/supabase/server";
-import { DataError, PAGE_SIZE, paginated, rangeFor } from "./shared";
+import { withUser } from "@/lib/auth/session";
+import { many } from "@/lib/db";
+import { PAGE_SIZE, paginated, rangeFor } from "./shared";
 
 const usageSchema = z.object({
   plan_id: z.string(),
@@ -24,11 +24,8 @@ export type UsageSummary = {
 };
 
 export async function getMyUsage(): Promise<UsageSummary | null> {
-  await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_my_usage");
-  if (error) throw new DataError("get_my_usage", error);
-  const parsed = usageSchema.safeParse(data);
+  const raw = await withUser(async (tx) => (await tx.query<{ u: unknown }>("select public.get_my_usage() as u")).rows[0]?.u);
+  const parsed = usageSchema.safeParse(raw);
   if (!parsed.success) return null;
   const u = parsed.data;
   return {
@@ -42,53 +39,55 @@ export async function getMyUsage(): Promise<UsageSummary | null> {
   };
 }
 
-export async function getFeatureCosts() {
-  await requireUser();
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("ai_features").select("id, name, credit_cost, enabled").order("id");
-  if (error) throw new DataError("ai_features", error);
-  return data;
+export type FeatureCost = { id: string; name: string; credit_cost: number; enabled: boolean };
+
+export async function getFeatureCosts(): Promise<FeatureCost[]> {
+  return withUser((tx) => many<FeatureCost>(tx, "select id, name, credit_cost, enabled from public.ai_features order by id"));
 }
 
 export async function getFeatureCost(feature: string) {
-  const costs = await getFeatureCosts();
-  return costs.find((c) => c.id === feature) ?? null;
+  return (await getFeatureCosts()).find((c) => c.id === feature) ?? null;
 }
 
+export type JobRow = {
+  id: string;
+  feature: string;
+  provider: string;
+  model: string;
+  status: "running" | "succeeded" | "failed";
+  usage_units: number;
+  error_code: string | null;
+  output_asset_id: string | null;
+  created_at: string;
+  completed_at: string | null;
+};
+
 export async function listMyJobs(page: number) {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const [from, to] = rangeFor(page);
-  const { data, error, count } = await supabase
-    .from("generation_jobs")
-    .select("id, feature, provider, model, status, usage_units, error_code, output_asset_id, created_at, completed_at", {
-      count: "exact",
-    })
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .range(from, to);
-  if (error) throw new DataError("generation_jobs", error);
-  return paginated(data, count, page, PAGE_SIZE);
+  const [from] = rangeFor(page);
+  return withUser(async (tx, user) => {
+    const [items, total] = await Promise.all([
+      many<JobRow>(
+        tx,
+        `select id, feature, provider, model, status, usage_units, error_code, output_asset_id, created_at, completed_at
+           from public.generation_jobs where user_id = $1 order by created_at desc limit $2 offset $3`,
+        [user.id, PAGE_SIZE, from],
+      ),
+      tx.query<{ n: number }>("select count(*)::int as n from public.generation_jobs where user_id = $1", [user.id]),
+    ]);
+    return paginated(items, total.rows[0]?.n ?? 0, page);
+  });
 }
 
 export async function getUsageBreakdown() {
-  const user = await requireUser();
-  const supabase = await createClient();
   const usage = await getMyUsage();
-  const { data, error } = await supabase
-    .from("usage_ledger")
-    .select("units, metadata")
-    .eq("user_id", user.id)
-    .eq("period", usage?.periodStart ?? "")
-    .limit(5000);
-  if (error) throw new DataError("usage_ledger", error);
-
-  const byFeature = new Map<string, number>();
-  for (const row of data) {
-    const meta = row.metadata;
-    const feature =
-      meta && typeof meta === "object" && !Array.isArray(meta) && typeof meta.feature === "string" ? meta.feature : "other";
-    byFeature.set(feature, (byFeature.get(feature) ?? 0) + row.units);
-  }
-  return { usage, byFeature: [...byFeature.entries()].filter(([, units]) => units > 0) };
+  const rows = await withUser((tx, user) =>
+    many<{ feature: string; units: number }>(
+      tx,
+      `select coalesce(metadata ->> 'feature', 'other') as feature, sum(units)::int as units
+         from public.usage_ledger where user_id = $1 and period = public.current_usage_period()
+        group by 1 having sum(units) > 0`,
+      [user.id],
+    ),
+  );
+  return { usage, byFeature: rows.map((r) => [r.feature, r.units] as [string, number]) };
 }

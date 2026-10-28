@@ -1,11 +1,11 @@
 import "server-only";
 import { z } from "zod";
 import type { AIFeature } from "@/config/ai";
-import { fromDatabaseError, GenerationError, type GenerationErrorCode, ERROR_SPECS } from "@/lib/ai/errors";
+import { ERROR_SPECS, fromDatabaseError, GenerationError, type GenerationErrorCode } from "@/lib/ai/errors";
 import { getTextProvider } from "@/lib/ai/provider";
 import type { StructuredResult, TextProvider } from "@/lib/ai/types";
-import { createAdminClient, ServiceRoleNotConfiguredError } from "@/lib/supabase/admin";
-import type { AssetType, Json } from "@/lib/supabase/database.types";
+import { asService, pgErrorMessage } from "@/lib/db";
+import type { AssetType, Json } from "@/lib/db/types";
 
 const reservationSchema = z.object({
   job_id: z.uuid(),
@@ -52,35 +52,33 @@ export function parseIdempotencyKey(header: string | null): string {
 
 /**
  * Reserve → generate → persist, with a refund on any failure the user isn't responsible for.
- * The database transaction is never held open across the provider call.
+ * Each step is its own short transaction; none is held open across the provider call.
+ * The accounting functions are SECURITY DEFINER and only reachable from this trusted path.
  */
 export async function runGeneration<T, Ctx = undefined>(options: RunOptions<T, Ctx>): Promise<GenerationOutcome<T, Ctx>> {
   // Fail fast — before charging — when the server can't possibly succeed.
   const provider = getTextProvider();
-  let admin: ReturnType<typeof createAdminClient>;
-  try {
-    admin = createAdminClient();
-  } catch (error) {
-    if (error instanceof ServiceRoleNotConfiguredError) throw new GenerationError("accounting_unavailable");
-    throw error;
-  }
 
-  const { data: raw, error: reserveError } = await admin.rpc("reserve_generation", {
-    p_user_id: options.userId,
-    p_feature: options.feature,
-    p_idempotency_key: options.idempotencyKey,
-    p_provider: provider.id,
-    p_model: provider.model,
-    p_input_metadata: options.inputMetadata ?? {},
-  });
-  if (reserveError) {
-    const code = fromDatabaseError(reserveError.message);
-    if (code === "internal") console.error("[usage] reserve failed", reserveError.code);
+  let raw: unknown;
+  try {
+    raw = await asService(async (tx) => {
+      const r = await tx.query<{ r: unknown }>("select public.reserve_generation($1, $2, $3, $4, $5, $6::jsonb) as r", [
+        options.userId,
+        options.feature,
+        options.idempotencyKey,
+        provider.id,
+        provider.model,
+        JSON.stringify(options.inputMetadata ?? {}),
+      ]);
+      return r.rows[0]?.r;
+    });
+  } catch (error) {
+    const code = fromDatabaseError(pgErrorMessage(error));
+    if (code === "internal") console.error("[usage] reserve failed", pgErrorMessage(error));
     throw new GenerationError(code);
   }
   const reservation = reservationSchema.parse(raw);
-
-  if (reservation.replayed) return replay(admin, options.userId, reservation);
+  if (reservation.replayed) return replay(options.userId, reservation);
 
   const jobId = reservation.job_id;
   try {
@@ -88,59 +86,51 @@ export async function runGeneration<T, Ctx = undefined>(options: RunOptions<T, C
     const result = await options.generate(provider, ctx);
     const draft = options.toAsset(result.data, ctx);
 
-    const { data: assetId, error: completeError } = await admin.rpc("complete_generation", {
-      p_job_id: jobId,
-      p_asset_type: draft.assetType,
-      p_title: draft.title,
-      p_content: draft.content,
-      p_search_text: draft.searchText,
-      p_metadata: { ...draft.metadata, attempts: result.attempts, usage: result.usage },
-      p_project_id: draft.projectId ?? null,
-      p_brand_id: draft.brandId ?? null,
-      p_campaign_id: draft.campaignId ?? null,
+    const assetId = await asService(async (tx) => {
+      const r = await tx.query<{ id: string }>(
+        "select public.complete_generation($1, $2, $3, $4::jsonb, $5, $6::jsonb, $7, $8, $9) as id",
+        [
+          jobId,
+          draft.assetType,
+          draft.title,
+          JSON.stringify(draft.content),
+          draft.searchText,
+          JSON.stringify({ ...draft.metadata, attempts: result.attempts, usage: result.usage }),
+          draft.projectId ?? null,
+          draft.brandId ?? null,
+          draft.campaignId ?? null,
+        ],
+      );
+      return r.rows[0]?.id;
     });
-    if (completeError || !assetId) {
-      console.error("[usage] complete failed", completeError?.code, completeError?.message);
-      throw new GenerationError("internal");
-    }
+    if (!assetId) throw new GenerationError("internal");
     return { kind: "created", assetId, data: result.data, units: reservation.units, model: result.model, jobId, context: ctx };
   } catch (error) {
     const generationError = error instanceof GenerationError ? error : new GenerationError("internal", { cause: error });
     if (!(error instanceof GenerationError)) console.error("[usage] generation crashed", error);
-    const { error: failError } = await admin.rpc("fail_generation", {
-      p_job_id: jobId,
-      p_error_code: generationError.code,
-      p_refund: generationError.refundable,
-    });
-    // If even the refund fails, the stale-job sweeper refunds it within 10 minutes.
-    if (failError) console.error("[usage] fail_generation failed", failError.code);
+    try {
+      await asService((tx) => tx.query("select public.fail_generation($1, $2, $3)", [jobId, generationError.code, generationError.refundable]));
+    } catch (failError) {
+      // If even the refund fails, the stale-job sweeper refunds it within 10 minutes.
+      console.error("[usage] fail_generation failed", pgErrorMessage(failError));
+    }
     throw generationError;
   }
 }
 
-async function replay<T, Ctx>(
-  admin: ReturnType<typeof createAdminClient>,
-  userId: string,
-  reservation: z.infer<typeof reservationSchema>,
-): Promise<GenerationOutcome<T, Ctx>> {
+async function replay<T, Ctx>(userId: string, reservation: z.infer<typeof reservationSchema>): Promise<GenerationOutcome<T, Ctx>> {
   if (reservation.status === "running") throw new GenerationError("already_in_progress");
   if (reservation.status === "failed" || !reservation.output_asset_id) {
     const code = reservation.error_code as GenerationErrorCode | null;
     throw new GenerationError(code && code in ERROR_SPECS ? code : "internal");
   }
-  const { data, error } = await admin
-    .from("generated_assets")
-    .select("id, content, campaign_id")
-    .eq("id", reservation.output_asset_id)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error || !data) throw new GenerationError("not_found");
-  return {
-    kind: "replayed",
-    assetId: data.id,
-    content: data.content,
-    campaignId: data.campaign_id,
-    units: reservation.units,
-    jobId: reservation.job_id,
-  };
+  const asset = await asService(async (tx) => {
+    const r = await tx.query<{ id: string; content: Json; campaign_id: string | null }>(
+      "select id, content, campaign_id from public.generated_assets where id = $1 and user_id = $2",
+      [reservation.output_asset_id, userId],
+    );
+    return r.rows[0] ?? null;
+  });
+  if (!asset) throw new GenerationError("not_found");
+  return { kind: "replayed", assetId: asset.id, content: asset.content, campaignId: asset.campaign_id, units: reservation.units, jobId: reservation.job_id };
 }

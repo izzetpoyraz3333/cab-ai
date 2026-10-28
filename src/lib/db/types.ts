@@ -1,8 +1,6 @@
 /**
- * Database types in the shape `supabase gen types typescript` produces.
- * Hand-maintained until a project is linked; regenerate with
- *   npx supabase gen types typescript --project-id <id> > src/lib/supabase/database.types.ts
- * and keep in sync with supabase/migrations.
+ * Row types for the public schema. Hand-maintained: keep in sync with database/migrations
+ * (see docs/DATABASE_SCHEMA.md).
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -56,7 +54,7 @@ export type ProfileRow = {
   updated_at: string;
 };
 
-export type UserRoleRow = { user_id: string; role: "admin"; granted_at: string };
+export type UserRoleRow = { user_id: string; role: "admin"; granted_at: string; granted_by: string | null };
 
 export type BrandRow = {
   id: string;
@@ -188,7 +186,7 @@ export type UsageLedgerRow = {
 };
 
 export type Database = {
-  public: {
+  vyra_app: {
     Tables: {
       plans: Table<PlanRow, "id" | "name" | "monthly_credits" | "max_brands" | "max_projects">;
       ai_features: Table<AIFeatureRow, "id" | "name" | "credit_cost">;

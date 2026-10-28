@@ -43,7 +43,7 @@ describe("isProtectedPath", () => {
 });
 
 describe("sanitizeSearch", () => {
-  it("removes PostgREST filter syntax so input can't inject extra conditions", () => {
+  it("removes quoting and LIKE wildcard characters", () => {
     expect(sanitizeSearch("x,user_id.eq.123)")).toBe("x user id.eq.123");
     expect(sanitizeSearch("100% *wild*")).toBe("100 wild");
   });

@@ -8,7 +8,7 @@ import { languages } from "@/config/options";
 import { useI18n } from "@/i18n/client";
 import { saveBrand } from "@/lib/actions/workspace";
 import { idleState } from "@/lib/actions/types";
-import type { BrandRow } from "@/lib/supabase/database.types";
+import type { BrandRow } from "@/lib/db/types";
 
 type BrandFormProps = { brand?: BrandRow };
 

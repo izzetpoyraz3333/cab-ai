@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { RegisterForm } from "@/components/auth/auth-forms";
 import { AuthConfigNotice, AuthHeading } from "@/components/auth/auth-shell";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { Skeleton } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
+import { getSessionUser } from "@/lib/auth/session";
+import { isGoogleConfigured } from "@/lib/env/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -25,6 +31,18 @@ export default async function RegisterPage() {
         }
       />
       <AuthConfigNotice />
+      <Suspense fallback={<Skeleton className="h-80" />}>
+        <RegisterBody />
+      </Suspense>
+    </>
+  );
+}
+
+async function RegisterBody() {
+  if (await getSessionUser()) redirect("/dashboard");
+  return (
+    <>
+      <OAuthButtons enabled={isGoogleConfigured()} />
       <RegisterForm />
     </>
   );

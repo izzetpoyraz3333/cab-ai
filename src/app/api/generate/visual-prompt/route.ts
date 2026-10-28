@@ -1,28 +1,27 @@
 import { GenerationError } from "@/lib/ai/errors";
 import { buildVisualPrompt } from "@/lib/ai/prompts/visual";
 import { BRAND_CONTEXT_COLUMNS, type BrandContext } from "@/lib/ai/prompts/shared";
-import { getSessionUser } from "@/lib/auth/session";
+import { contextOf, getSessionUser } from "@/lib/auth/session";
+import { asUser, one } from "@/lib/db";
 import { handleRoute, jsonOk, readJson, validationError } from "@/lib/http";
-import { createClient } from "@/lib/supabase/server";
 import { parseIdempotencyKey, runGeneration } from "@/lib/usage/generation";
 import { visualInputSchema, visualOutputSchema } from "@/lib/validation/visual";
 
 export const POST = handleRoute(async (request) => {
   const user = await getSessionUser();
   if (!user) throw new GenerationError("unauthorized");
+  // The service-role accounting path bypasses RLS, so enforce the MFA requirement here too.
+  if (user.mfaPending) throw new GenerationError("mfa_required");
 
   const parsed = visualInputSchema.safeParse(await readJson(request));
   if (!parsed.success) throw validationError(parsed.error);
   const input = parsed.data;
 
-  const supabase = await createClient();
-  const [brand, project] = await Promise.all([
-    input.brandId
-      ? supabase.from("brands").select(BRAND_CONTEXT_COLUMNS).eq("id", input.brandId).maybeSingle<BrandContext>()
-      : null,
-    input.projectId ? supabase.from("projects").select("id").eq("id", input.projectId).maybeSingle() : null,
-  ]);
-  if ((input.brandId && !brand?.data) || (input.projectId && !project?.data)) throw new GenerationError("not_found");
+  const { brand, project } = await asUser(contextOf(user), async (tx) => ({
+    brand: input.brandId ? await one<BrandContext>(tx, `select ${BRAND_CONTEXT_COLUMNS} from public.brands where id = $1`, [input.brandId]) : null,
+    project: input.projectId ? await one(tx, "select id from public.projects where id = $1", [input.projectId]) : null,
+  }));
+  if ((input.brandId && !brand) || (input.projectId && !project)) throw new GenerationError("not_found");
 
   const outcome = await runGeneration({
     userId: user.id,
@@ -36,7 +35,7 @@ export const POST = handleRoute(async (request) => {
     },
     generate: (provider) =>
       provider.generateStructured({
-        ...buildVisualPrompt(input, brand?.data ?? null),
+        ...buildVisualPrompt(input, brand),
         schema: visualOutputSchema,
         temperature: 0.9,
         signal: request.signal,

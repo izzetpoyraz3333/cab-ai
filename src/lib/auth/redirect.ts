@@ -16,7 +16,7 @@ export function safeRedirectPath(value: unknown, fallback = "/dashboard"): strin
   }
 }
 
-export const PROTECTED_PREFIXES = ["/dashboard", "/admin"] as const;
+export const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/mfa"] as const;
 export const AUTH_PAGES = ["/login", "/register"] as const;
 
 export function isProtectedPath(pathname: string) {

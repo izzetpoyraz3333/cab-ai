@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /*
- * Requires a TEST Supabase project (never production) with migrations applied and two
- * confirmed users. Provide:
+ * Requires a TEST deployment (never production) with two confirmed accounts. Provide:
  *   E2E_USER_A_EMAIL / E2E_USER_A_PASSWORD, E2E_USER_B_EMAIL / E2E_USER_B_PASSWORD
  * Generation tests additionally need GEMINI_API_KEY on the server; without it they assert
  * the accurate "not configured" state instead of a result.
@@ -10,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 const A = { email: process.env.E2E_USER_A_EMAIL, password: process.env.E2E_USER_A_PASSWORD };
 const B = { email: process.env.E2E_USER_B_EMAIL, password: process.env.E2E_USER_B_PASSWORD };
 
-test.skip(!A.email || !A.password || !B.email || !B.password, "E2E Supabase test users not configured");
+test.skip(!A.email || !A.password || !B.email || !B.password, "E2E test users not configured");
 
 async function signIn(page: Page, user: { email?: string; password?: string }) {
   await page.goto("/login");

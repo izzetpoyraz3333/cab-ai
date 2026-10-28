@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Turnstile } from "@/components/auth/turnstile";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { useI18n } from "@/i18n/client";
 import { submitContact } from "@/lib/actions/contact";
@@ -46,6 +47,7 @@ export function ContactForm({ defaultTopic = "general" }: { defaultTopic?: strin
       <Field label={c.message} htmlFor="message" error={errors.message}>
         <Textarea {...describedBy("message", errors.message)} name="message" rows={6} maxLength={4000} required defaultValue={v.message} />
       </Field>
+      <Turnstile resetKey={state} />
       <SubmitButton className="justify-self-start">{c.send}</SubmitButton>
     </form>
   );

@@ -1,7 +1,7 @@
-import { AlertTriangle } from "lucide-react";
+import { Info } from "lucide-react";
 import { Alert } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
-import { isSupabaseConfigured } from "@/lib/env/public";
+import { isMailConfigured } from "@/lib/email/mailer";
 
 export function AuthHeading({ title, description }: { title: string; description: React.ReactNode }) {
   return (
@@ -12,21 +12,14 @@ export function AuthHeading({ title, description }: { title: string; description
   );
 }
 
-/** Shown on auth pages when Supabase env vars are missing, so the form's failure is explained up front. */
+/** In development without SMTP, explain where verification and reset links go. */
 export async function AuthConfigNotice() {
-  if (isSupabaseConfigured()) return null;
+  if (isMailConfigured() || process.env.NODE_ENV === "production") return null;
   const { t } = await getT();
-  const code = (text: string) => <code className="font-mono text-xs">{text}</code>;
-  // Split the sentence around its placeholders so they can be rendered as <code>.
-  const parts = t.auth.notConfiguredBody.split(/(\{url\}|\{key\}|\{file\})/);
-  const values: Record<string, string> = { "{url}": "NEXT_PUBLIC_SUPABASE_URL", "{key}": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "{file}": ".env.local" };
   return (
-    <Alert tone="warning" className="mb-6">
-      <AlertTriangle />
-      <div>
-        <p className="font-medium">{t.auth.notConfiguredTitle}</p>
-        <p className="mt-1 text-muted">{parts.map((part, i) => (values[part] ? <span key={i}>{code(values[part])}</span> : part))}</p>
-      </div>
+    <Alert tone="info" className="mb-6">
+      <Info />
+      <p className="text-muted">{t.auth.devMailNotice}</p>
     </Alert>
   );
 }

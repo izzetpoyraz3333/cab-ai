@@ -349,8 +349,8 @@ as $$
   );
 $$;
 
--- Lock down execution: Supabase grants EXECUTE on new functions to anon/authenticated
--- by default, so revoke and grant explicitly.
+-- Lock down execution: PostgreSQL grants EXECUTE on new functions to PUBLIC by default,
+-- so revoke and grant explicitly.
 revoke execute on function public._release_reservation(uuid) from public, anon, authenticated;
 revoke execute on function public._expire_stale_jobs(uuid) from public, anon, authenticated;
 revoke execute on function public.reserve_generation(uuid, text, text, text, text, jsonb) from public, anon, authenticated;

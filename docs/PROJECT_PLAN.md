@@ -6,16 +6,16 @@ Empty workspace. Scaffolded with `create-next-app@16.4.3` (App Router, TypeScrip
 Tailwind v4, ESLint, `src/` dir). Next 16 ships with `cacheComponents` and
 `partialPrefetching` enabled; we keep them and structure request-time UI behind `<Suspense>`.
 
-No Supabase project, Gemini key, Docker, or local Postgres exist on the dev machine.
-Database logic is therefore verified with **PGlite** (Postgres compiled to WASM) running the
-real migrations against a small shim of Supabase's `auth` schema.
+No Gemini key, Docker, or local Postgres exist on the dev machine. The backend is
+self-contained: its own auth and PostgreSQL schema, running on an external PostgreSQL or on
+**PGlite** (Postgres compiled to WASM), which also runs the real migrations in tests.
 
 ## Scope of the first release
 
 | Area | Status target |
 | --- | --- |
 | Marketing site (home, features, pricing, about, contact, legal) | Complete |
-| Supabase SSR auth (register, login, logout, reset, callback) | Complete; needs a project to run |
+| Own auth (email+password, Google, TOTP 2FA, sessions, rate limits) | Complete |
 | App shell (sidebar, mobile nav, user menu, credit meter) | Complete |
 | Campaign Studio (form → Gemini → validated JSON → saved asset) | Complete; needs `GEMINI_API_KEY` |
 | Brands, projects, library, history, favorites | Complete |
@@ -31,7 +31,7 @@ real migrations against a small shim of Supabase's `auth` schema.
 0. Discovery & plan ✅
 1. Foundation, design tokens, UI primitives, marketing site
 2. App shell & route protection
-3. Supabase auth, migrations, RLS
+3. Auth, migrations, RLS (moved from a hosted provider to the self-contained backend)
 4. AI provider layer + Campaign Studio end to end
 5. Brands, projects, library, favorites, history
 6. Visual Lab, prompt library
@@ -41,6 +41,6 @@ real migrations against a small shim of Supabase's `auth` schema.
 
 ## External configuration required
 
-- Supabase project URL, publishable (anon) key, service-role key
+- `APP_SECRET`, `SMTP_URL`, optionally `DATABASE_URL` (see README → Production)
 - Gemini API key
-- Supabase Auth email templates / redirect URLs (see README)
+- Optional: Google OAuth client, Cloudflare Turnstile keys

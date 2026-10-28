@@ -26,6 +26,7 @@ export type GenerationErrorCode =
   | "invalid_input"
   | "not_found"
   | "unauthorized"
+  | "mfa_required"
   | "internal";
 
 type ErrorSpec = { status: number; message: string };
@@ -75,6 +76,7 @@ export const ERROR_SPECS: Record<GenerationErrorCode, ErrorSpec> = {
   invalid_input: { status: 400, message: "Some fields are invalid. Check the form and try again." },
   not_found: { status: 404, message: "That item doesn't exist or isn't yours." },
   unauthorized: { status: 401, message: "Your session has expired. Please sign in again." },
+  mfa_required: { status: 403, message: "Confirm your sign-in with your authenticator app to continue." },
   internal: { status: 500, message: "Something went wrong on our side. Please try again." },
 };
 
