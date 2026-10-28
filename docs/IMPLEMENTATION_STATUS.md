@@ -21,16 +21,16 @@ Legend: ✅ implemented and verified locally · 🟡 implemented, needs external
 | Admin (overview, users, usage, projects, providers, plans, system/audit) | 🟡 | Needs service role key |
 | Stripe / subscriptions | ⛔ | Requires provider choice and approval |
 | Brand logo upload (Storage) | ⛔ | Planned |
-| Turkish localisation | ⛔ | Copy centralised in `content/`/`config/`; locale preference stored |
+| English / Turkish interface | ✅ | Every page, form, validation message, toast, API error and admin screen; E2E-tested |
 | Authenticated E2E suite | 🟡 | Written; skipped until test users are configured |
 
 ## Checks run on 2026-10-28
 
 - `npm run lint` — pass
 - `npm run typecheck` — pass
-- `npm test` — 88/88 pass (unit, component, PGlite database)
+- `npm test` — 103/103 pass (unit, component, i18n, PGlite database)
 - `npm run build` — pass
-- `npx playwright test` — 11 passed, 4 skipped (authenticated, no test project)
+- `npx playwright test` — 16 passed (incl. 5 language tests), 4 skipped (authenticated, no test project)
 - `npm audit --omit=dev` — 0 vulnerabilities (after upgrading zod to 4.6.7)
 
 ## Next steps

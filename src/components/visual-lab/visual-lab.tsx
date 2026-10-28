@@ -7,17 +7,13 @@ import { Coins, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Card } from "@/components/ui/surfaces";
-import { CancelledNotice, GenerationErrorPanel, GenerationProgress } from "@/components/dashboard/generation-status";
+import { SuccessNote } from "@/components/campaigns/campaign-studio";
+import { CancelledNotice, CostLine, GenerationErrorPanel, GenerationProgress } from "@/components/dashboard/generation-status";
 import type { ProjectOption } from "@/components/dashboard/asset-toolbar";
 import { aspectRatios, imageStyles, lightingOptions, platforms } from "@/config/options";
 import { useGeneration } from "@/hooks/use-generation";
-import {
-  visualInputSchema,
-  visualOutputSchema,
-  type VisualFormValues,
-  type VisualInput,
-  type VisualOutput,
-} from "@/lib/validation/visual";
+import { useI18n } from "@/i18n/client";
+import { visualInputSchema, visualOutputSchema, type VisualFormValues, type VisualInput, type VisualOutput } from "@/lib/validation/visual";
 import { VisualResult } from "./visual-result";
 
 const parseVisual = (content: unknown): VisualOutput | null => {
@@ -35,6 +31,9 @@ type VisualLabProps = {
 };
 
 export function VisualLab({ brands, projects, cost, remaining, configured, initial }: VisualLabProps) {
+  const { t } = useI18n();
+  const v = t.visual;
+  const o = t.options;
   const resultRef = useRef<HTMLDivElement>(null);
   const { state, generate, retry, cancel } = useGeneration<VisualInput, VisualOutput>("/api/generate/visual-prompt", parseVisual);
   const form = useForm<VisualFormValues, unknown, VisualInput>({
@@ -74,63 +73,62 @@ export function VisualLab({ brands, projects, cost, remaining, configured, initi
       <Card className="h-fit p-5 xl:sticky xl:top-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-busy={pending}>
           <fieldset disabled={pending} className="contents">
-            <Field label="Describe the image" htmlFor="description" error={err("description")}>
-              <Textarea
-                {...describedBy("description", err("description"))}
-                {...register("description")}
-                rows={4}
-                placeholder="A ceramic coffee cup on a sunlit café table, steam rising, city street blurred behind"
-              />
+            <Field label={v.describe} htmlFor="description" error={err("description")}>
+              <Textarea {...describedBy("description", err("description"))} {...register("description")} rows={4} placeholder={v.describePlaceholder} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Style" htmlFor="style">
+              <Field label={v.style} htmlFor="style">
                 <Select id="style" {...register("style")}>
-                  {imageStyles.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Aspect ratio" htmlFor="aspectRatio">
-                <Select id="aspectRatio" {...register("aspectRatio")}>
-                  {aspectRatios.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
+                  {imageStyles.map((x) => (
+                    <option key={x} value={x}>
+                      {o.styles[x]}
                     </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Lighting" htmlFor="lighting" optional>
-                <Select id="lighting" {...register("lighting")}>
-                  <option value="">Let VYRA decide</option>
-                  {lightingOptions.map((l) => (
-                    <option key={l}>{l}</option>
+              <Field label={v.ratio} htmlFor="aspectRatio">
+                <Select id="aspectRatio" {...register("aspectRatio")}>
+                  {aspectRatios.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {o.ratios[r.value]}
+                    </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Platform" htmlFor="platform" optional>
+              <Field label={v.lighting} htmlFor="lighting" optional>
+                <Select id="lighting" {...register("lighting")}>
+                  <option value="">{v.letVyraDecide}</option>
+                  {lightingOptions.map((x) => (
+                    <option key={x} value={x}>
+                      {o.lighting[x]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={v.platform} htmlFor="platform" optional>
                 <Select id="platform" {...register("platform")}>
-                  <option value="">Any</option>
+                  <option value="">{v.any}</option>
                   {platforms.map((p) => (
                     <option key={p.value} value={p.value}>
-                      {p.label}
+                      {o.platforms[p.value]}
                     </option>
                   ))}
                 </Select>
               </Field>
             </div>
-            <Field label="Composition" htmlFor="composition" optional error={err("composition")}>
-              <Input id="composition" {...register("composition")} placeholder="Rule of thirds, subject left, space for text right" />
+            <Field label={v.composition} htmlFor="composition" optional error={err("composition")}>
+              <Input id="composition" {...register("composition")} placeholder={v.compositionPlaceholder} />
             </Field>
-            <Field label="Mood" htmlFor="mood" optional error={err("mood")}>
-              <Input id="mood" {...register("mood")} placeholder="Calm, optimistic, early morning" />
+            <Field label={v.mood} htmlFor="mood" optional error={err("mood")}>
+              <Input id="mood" {...register("mood")} placeholder={v.moodPlaceholder} />
             </Field>
-            <Field label="Avoid" htmlFor="negative" optional hint="Things that must not appear" error={err("negative")}>
-              <Input {...describedBy("negative", err("negative"), "Things that must not appear")} {...register("negative")} placeholder="Text, logos, people" />
+            <Field label={v.avoid} htmlFor="negative" optional hint={v.avoidHint} error={err("negative")}>
+              <Input {...describedBy("negative", err("negative"), v.avoidHint)} {...register("negative")} placeholder={v.avoidPlaceholder} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Brand" htmlFor="v-brand" optional>
+              <Field label={v.brand} htmlFor="v-brand" optional>
                 <Select id="v-brand" {...register("brandId")}>
-                  <option value="">None</option>
+                  <option value="">{t.common.none}</option>
                   {brands.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -138,9 +136,9 @@ export function VisualLab({ brands, projects, cost, remaining, configured, initi
                   ))}
                 </Select>
               </Field>
-              <Field label="Project" htmlFor="v-project" optional>
+              <Field label={v.project} htmlFor="v-project" optional>
                 <Select id="v-project" {...register("projectId")}>
-                  <option value="">None</option>
+                  <option value="">{t.common.none}</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.title}
@@ -152,14 +150,14 @@ export function VisualLab({ brands, projects, cost, remaining, configured, initi
           </fieldset>
           <div className="mt-1 flex flex-col gap-2 border-t border-border pt-4">
             <Button type="submit" size="lg" loading={pending} disabled={!configured || insufficient}>
-              <Wand2 /> Build image prompt
+              <Wand2 /> {v.build}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-xs text-subtle">
-              <Coins className="size-3.5" aria-hidden />
-              {cost !== null ? `${cost} credits` : "Cost unavailable"}
-              {remaining !== null && ` · ${remaining} left`}
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs text-subtle">
+              <Coins className="size-3.5 shrink-0" aria-hidden />
+              <CostLine cost={cost} remaining={remaining} />
             </p>
-            {!configured && <p className="text-center text-xs text-warning">AI generation isn&apos;t configured on this server yet.</p>}
+            {!configured && <p className="text-center text-xs text-warning">{t.generation.notConfigured}</p>}
+            {insufficient && <p className="text-center text-xs text-warning">{t.generation.insufficient}</p>}
           </div>
         </form>
       </Card>
@@ -167,21 +165,16 @@ export function VisualLab({ brands, projects, cost, remaining, configured, initi
         {state.status === "idle" && (
           <div className="flex min-h-[380px] flex-col items-center justify-center rounded-xl border border-dashed border-border-strong p-8 text-center">
             <Wand2 className="size-6 text-accent-text" aria-hidden />
-            <h2 className="mt-4 font-semibold">Art-direct before you render</h2>
-            <p className="mt-1.5 max-w-sm text-sm text-muted">
-              VYRA turns your idea into a detailed, structured prompt — plus a short version, a negative prompt and
-              alternative directions — for use in any image generator.
-            </p>
+            <h2 className="mt-4 font-semibold">{v.placeholderTitle}</h2>
+            <p className="mt-1.5 max-w-sm text-sm text-muted">{v.placeholderBody}</p>
           </div>
         )}
-        {state.status === "pending" && <GenerationProgress startedAt={state.startedAt} onCancel={cancel} label="Composing your prompt" />}
+        {state.status === "pending" && <GenerationProgress startedAt={state.startedAt} onCancel={cancel} label={v.composing} />}
         {state.status === "cancelled" && <CancelledNotice />}
         {state.status === "error" && <GenerationErrorPanel error={state.error} onRetry={retry} />}
         {state.status === "success" && (
           <div className="animate-fade-in">
-            <p className="mb-4 text-xs text-subtle" role="status">
-              Saved to your library · {state.result.units} credits used
-            </p>
+            <SuccessNote replayed={state.result.replayed} units={state.result.units} />
             <VisualResult
               key={state.result.assetId}
               assetId={state.result.assetId}

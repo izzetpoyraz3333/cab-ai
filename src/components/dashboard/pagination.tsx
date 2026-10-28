@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { fmt } from "@/i18n";
+import { getT } from "@/i18n/server";
 
 /** Server-rendered pagination that preserves the current query string. */
-export function Pagination({
+export async function Pagination({
   page,
   pageCount,
   basePath,
@@ -15,6 +17,7 @@ export function Pagination({
   params?: Record<string, string | undefined>;
 }) {
   if (pageCount <= 1) return null;
+  const { t } = await getT();
   const href = (p: number) => {
     const search = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v) search.set(k, v);
@@ -22,32 +25,40 @@ export function Pagination({
     const qs = search.toString();
     return qs ? `${basePath}?${qs}` : basePath;
   };
+  const prev = (
+    <>
+      <ChevronLeft /> {t.common.previous}
+    </>
+  );
+  const next = (
+    <>
+      {t.common.next} <ChevronRight />
+    </>
+  );
   return (
-    <nav aria-label="Pagination" className="mt-8 flex items-center justify-between gap-4">
-      <p className="text-sm text-muted">
-        Page {page} of {pageCount}
-      </p>
+    <nav aria-label={fmt(t.common.pageOf, { page, total: pageCount })} className="mt-8 flex items-center justify-between gap-4">
+      <p className="text-sm text-muted">{fmt(t.common.pageOf, { page, total: pageCount })}</p>
       <div className="flex gap-2">
         {page > 1 ? (
           <Button asChild variant="secondary" size="sm">
             <Link href={href(page - 1)} rel="prev">
-              <ChevronLeft /> Previous
+              {prev}
             </Link>
           </Button>
         ) : (
           <Button variant="secondary" size="sm" disabled>
-            <ChevronLeft /> Previous
+            {prev}
           </Button>
         )}
         {page < pageCount ? (
           <Button asChild variant="secondary" size="sm">
             <Link href={href(page + 1)} rel="next">
-              Next <ChevronRight />
+              {next}
             </Link>
           </Button>
         ) : (
           <Button variant="secondary" size="sm" disabled>
-            Next <ChevronRight />
+            {next}
           </Button>
         )}
       </div>

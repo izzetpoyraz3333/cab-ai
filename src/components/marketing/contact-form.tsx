@@ -3,18 +3,15 @@
 import { useActionState } from "react";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
+import { useI18n } from "@/i18n/client";
 import { submitContact } from "@/lib/actions/contact";
 import { idleState } from "@/lib/actions/types";
 
-const topics = [
-  { value: "general", label: "General question" },
-  { value: "pro", label: "Pro plan waitlist" },
-  { value: "team", label: "Team plan waitlist" },
-  { value: "support", label: "Account support" },
-  { value: "feedback", label: "Product feedback" },
-];
+const TOPICS = ["general", "pro", "team", "support", "feedback"] as const;
 
 export function ContactForm({ defaultTopic = "general" }: { defaultTopic?: string }) {
+  const { t } = useI18n();
+  const c = t.marketing.contact;
   const [state, action] = useActionState(submitContact, idleState);
   const errors = state.fieldErrors ?? {};
   const v = state.values ?? {};
@@ -25,31 +22,31 @@ export function ContactForm({ defaultTopic = "general" }: { defaultTopic?: strin
       {/* Honeypot, hidden from people and assistive tech. */}
       <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
         <label>
-          Company website
+          {c.honeypot}
           <input name="company_website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" htmlFor="name" error={errors.name}>
+        <Field label={c.name} htmlFor="name" error={errors.name}>
           <Input {...describedBy("name", errors.name)} name="name" autoComplete="name" maxLength={100} required defaultValue={v.name} />
         </Field>
-        <Field label="Email" htmlFor="email" error={errors.email}>
+        <Field label={c.email} htmlFor="email" error={errors.email}>
           <Input {...describedBy("email", errors.email)} name="email" type="email" autoComplete="email" required defaultValue={v.email} />
         </Field>
       </div>
-      <Field label="Topic" htmlFor="topic">
+      <Field label={c.topic} htmlFor="topic">
         <Select id="topic" name="topic" defaultValue={v.topic ?? defaultTopic}>
-          {topics.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
+          {TOPICS.map((topic) => (
+            <option key={topic} value={topic}>
+              {c.topics[topic]}
             </option>
           ))}
         </Select>
       </Field>
-      <Field label="Message" htmlFor="message" error={errors.message}>
+      <Field label={c.message} htmlFor="message" error={errors.message}>
         <Textarea {...describedBy("message", errors.message)} name="message" rows={6} maxLength={4000} required defaultValue={v.message} />
       </Field>
-      <SubmitButton className="justify-self-start">Send message</SubmitButton>
+      <SubmitButton className="justify-self-start">{c.send}</SubmitButton>
     </form>
   );
 }

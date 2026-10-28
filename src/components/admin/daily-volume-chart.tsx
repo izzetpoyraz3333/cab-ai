@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/i18n/client";
+import { intlLocale } from "@/i18n/config";
 
 type Point = { day: string; jobs: number };
 
@@ -17,10 +19,12 @@ function fillDays(points: Point[], days: number): Point[] {
   return out;
 }
 
-const dayLabel = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** Single-series column chart of daily generation volume. Title names the series, so no legend. */
 export function DailyVolumeChart({ data, days = 30 }: { data: Point[]; days?: number }) {
+  const { t, fmt: f, locale } = useI18n();
+  const c = t.admin.chart;
+  const dayLabel = new Intl.DateTimeFormat(intlLocale[locale], { month: "short", day: "numeric", timeZone: "UTC" });
   const series = fillDays(data, days);
   const max = Math.max(1, ...series.map((p) => p.jobs));
   const [hover, setHover] = useState<number | null>(null);
@@ -56,7 +60,7 @@ export function DailyVolumeChart({ data, days = 30 }: { data: Point[]; days?: nu
             className="pointer-events-none absolute -top-11 z-10 -translate-x-1/2 rounded-md border border-border-strong bg-surface-raised px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg"
             style={{ left: `${((hover + 0.5) / series.length) * 100}%` }}
           >
-            <span className="text-muted">{fmt(active.day)}</span> · <span className="font-medium tabular-nums">{active.jobs} jobs</span>
+            <span className="text-muted">{fmt(active.day)}</span> · <span className="font-medium tabular-nums">{f(c.jobs, { n: active.jobs })}</span>
           </div>
         )}
       </div>
@@ -64,14 +68,14 @@ export function DailyVolumeChart({ data, days = 30 }: { data: Point[]; days?: nu
         <span>{fmt(series[0].day)}</span>
         <span>{fmt(series[series.length - 1].day)}</span>
       </div>
-      <figcaption className="sr-only">Generation jobs per day for the last {days} days</figcaption>
+      <figcaption className="sr-only">{f(c.caption, { days })}</figcaption>
       <details className="mt-3 text-xs">
-        <summary className="cursor-pointer text-subtle hover:text-muted">Show as table</summary>
+        <summary className="cursor-pointer text-subtle hover:text-muted">{c.showTable}</summary>
         <table className="mt-2 w-full text-left">
           <thead>
             <tr className="text-subtle">
-              <th scope="col" className="py-1 font-medium">Day</th>
-              <th scope="col" className="py-1 text-right font-medium">Jobs</th>
+              <th scope="col" className="py-1 font-medium">{c.day}</th>
+              <th scope="col" className="py-1 text-right font-medium">{c.jobsCol}</th>
             </tr>
           </thead>
           <tbody>

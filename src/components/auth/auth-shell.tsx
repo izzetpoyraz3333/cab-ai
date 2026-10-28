@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Alert } from "@/components/ui/surfaces";
+import { getT } from "@/i18n/server";
 import { isSupabaseConfigured } from "@/lib/env/public";
 
 export function AuthHeading({ title, description }: { title: string; description: React.ReactNode }) {
@@ -12,17 +13,19 @@ export function AuthHeading({ title, description }: { title: string; description
 }
 
 /** Shown on auth pages when Supabase env vars are missing, so the form's failure is explained up front. */
-export function AuthConfigNotice() {
+export async function AuthConfigNotice() {
   if (isSupabaseConfigured()) return null;
+  const { t } = await getT();
+  const code = (text: string) => <code className="font-mono text-xs">{text}</code>;
+  // Split the sentence around its placeholders so they can be rendered as <code>.
+  const parts = t.auth.notConfiguredBody.split(/(\{url\}|\{key\}|\{file\})/);
+  const values: Record<string, string> = { "{url}": "NEXT_PUBLIC_SUPABASE_URL", "{key}": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "{file}": ".env.local" };
   return (
     <Alert tone="warning" className="mb-6">
       <AlertTriangle />
       <div>
-        <p className="font-medium">Authentication isn&apos;t configured</p>
-        <p className="mt-1 text-muted">
-          Set <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-          <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> in <code className="font-mono text-xs">.env.local</code>, then restart the dev server.
-        </p>
+        <p className="font-medium">{t.auth.notConfiguredTitle}</p>
+        <p className="mt-1 text-muted">{parts.map((part, i) => (values[part] ? <span key={i}>{code(values[part])}</span> : part))}</p>
       </div>
     </Alert>
   );

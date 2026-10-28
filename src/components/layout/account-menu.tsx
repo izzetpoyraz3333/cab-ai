@@ -10,34 +10,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/client";
+import { formatNumber } from "@/i18n/format";
 import { signOut } from "@/lib/actions/auth";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 type AccountMenuProps = {
   name: string;
   email: string | null;
   isAdmin: boolean;
-  usage: { used: number; limit: number; planName: string } | null;
+  usage: { used: number; limit: number; planId: string } | null;
   inAdmin?: boolean;
 };
 
 export function AccountMenu({ name, email, isAdmin, usage, inAdmin = false }: AccountMenuProps) {
-  const initials = name.slice(0, 2).toUpperCase();
+  const { t, fmt, locale } = useI18n();
+  const initials = name.slice(0, 2).toLocaleUpperCase(locale);
   const pct = usage && usage.limit > 0 ? Math.min(100, Math.round((usage.used / usage.limit) * 100)) : 0;
+  const planName = usage ? ((t.plans as Record<string, { name: string }>)[usage.planId]?.name ?? usage.planId) : "";
   return (
     <div className="space-y-3">
       {usage && (
         <Link href="/dashboard/usage" className="block rounded-lg border border-border bg-surface p-3 transition-colors hover:border-border-strong">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted">{usage.planName} plan credits</span>
-            <span className="font-medium tabular-nums">
-              {formatNumber(Math.max(0, usage.limit - usage.used))} left
-            </span>
+            <span className="text-muted">{fmt(t.account.planCredits, { plan: planName })}</span>
+            <span className="font-medium tabular-nums">{fmt(t.account.creditsLeft, { n: formatNumber(Math.max(0, usage.limit - usage.used), locale) })}</span>
           </div>
           <div
             className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised"
             role="progressbar"
-            aria-label="Credits used this month"
+            aria-label={t.account.creditsUsedLabel}
             aria-valuemin={0}
             aria-valuemax={usage.limit}
             aria-valuenow={usage.used}
@@ -61,29 +63,28 @@ export function AccountMenu({ name, email, isAdmin, usage, inAdmin = false }: Ac
           <ChevronsUpDown className="size-4 text-subtle" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top" className="w-60">
-          <DropdownMenuLabel>Signed in as {email ?? name}</DropdownMenuLabel>
+          <DropdownMenuLabel>{fmt(t.account.signedInAs, { who: email ?? name })}</DropdownMenuLabel>
           <DropdownMenuItem asChild>
             <Link href="/dashboard/settings/profile">
-              <Settings /> Settings
+              <Settings /> {t.account.settings}
             </Link>
           </DropdownMenuItem>
-          {isAdmin &&
-            (inAdmin ? (
-              <DropdownMenuItem asChild>
+          {isAdmin && (
+            <DropdownMenuItem asChild>
+              {inAdmin ? (
                 <Link href="/dashboard">
-                  <LayoutDashboard /> Back to workspace
+                  <LayoutDashboard /> {t.account.backToWorkspace}
                 </Link>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem asChild>
+              ) : (
                 <Link href="/admin">
-                  <Shield /> Admin panel
+                  <Shield /> {t.account.adminPanel}
                 </Link>
-              </DropdownMenuItem>
-            ))}
+              )}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem destructive onSelect={() => void signOut()}>
-            <LogOut /> Sign out
+            <LogOut /> {t.account.signOut}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

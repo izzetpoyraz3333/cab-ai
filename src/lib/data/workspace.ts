@@ -192,7 +192,7 @@ export async function getAsset(id: string) {
 
 // ---------------------------------------------------------------- prompt templates
 
-export async function listPromptTemplates(params: { q?: string; category?: string; mine?: boolean }) {
+export async function listPromptTemplates(params: { q?: string; category?: string; language?: string; mine?: boolean }) {
   const user = await requireUser();
   const supabase = await createClient();
   let query = supabase
@@ -204,6 +204,7 @@ export async function listPromptTemplates(params: { q?: string; category?: strin
   const q = sanitizeSearch(params.q);
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
   if (params.category) query = query.eq("category", params.category);
+  if (params.language) query = query.eq("language", params.language);
   if (params.mine) query = query.eq("user_id", user.id);
   const { data, error } = await query;
   if (error) throw new DataError("prompts.list", error);

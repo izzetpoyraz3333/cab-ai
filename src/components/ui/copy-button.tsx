@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/client";
 import { Button } from "./button";
 
 type CopyButtonProps = {
@@ -12,7 +13,9 @@ type CopyButtonProps = {
   variant?: "ghost" | "secondary";
 };
 
-export function CopyButton({ value, label = "Copy", size = "icon-sm", variant = "ghost" }: CopyButtonProps) {
+export function CopyButton({ value, label: labelProp, size = "icon-sm", variant = "ghost" }: CopyButtonProps) {
+  const { t } = useI18n();
+  const label = labelProp ?? t.common.copy;
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -25,7 +28,7 @@ export function CopyButton({ value, label = "Copy", size = "icon-sm", variant = 
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1600);
     } catch {
-      toast.error("Clipboard access was blocked by the browser.");
+      toast.error(t.common.clipboardBlocked);
     }
   }
 
@@ -33,9 +36,9 @@ export function CopyButton({ value, label = "Copy", size = "icon-sm", variant = 
   return (
     <Button type="button" size={size} variant={variant} onClick={copy} aria-label={size === "icon-sm" ? label : undefined}>
       <Icon className={copied ? "text-success" : undefined} />
-      {size !== "icon-sm" && (copied ? "Copied" : label)}
+      {size !== "icon-sm" && (copied ? t.common.copied : label)}
       <span className="sr-only" aria-live="polite">
-        {copied ? "Copied to clipboard" : ""}
+        {copied ? t.common.copiedToClipboard : ""}
       </span>
     </Button>
   );

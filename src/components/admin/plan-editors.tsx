@@ -4,11 +4,13 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form-controls";
+import { useI18n } from "@/i18n/client";
 import { updateFeature, updatePlanLimits } from "@/lib/actions/admin";
 
 type Plan = { id: string; name: string; monthly_credits: number; max_brands: number; max_projects: number; members: number };
 
 export function PlanRow({ plan }: { plan: Plan }) {
+  const { t, fmt } = useI18n();
   const [values, setValues] = useState({ monthly_credits: plan.monthly_credits, max_brands: plan.max_brands, max_projects: plan.max_projects });
   const [pending, startTransition] = useTransition();
   const dirty =
@@ -31,11 +33,11 @@ export function PlanRow({ plan }: { plan: Plan }) {
     <tr>
       <th scope="row" className="px-3 py-2 text-left font-medium">
         {plan.name}
-        <p className="text-xs font-normal text-subtle">{plan.members} members</p>
+        <p className="text-xs font-normal text-subtle">{fmt(t.admin.members, { n: plan.members })}</p>
       </th>
-      {field("monthly_credits", "monthly credits")}
-      {field("max_brands", "brand limit")}
-      {field("max_projects", "project limit")}
+      {field("monthly_credits", t.admin.monthlyCredits)}
+      {field("max_brands", t.admin.brands)}
+      {field("max_projects", t.admin.projects)}
       <td className="px-3 py-2 text-right">
         <Button
           size="sm"
@@ -44,12 +46,12 @@ export function PlanRow({ plan }: { plan: Plan }) {
           onClick={() =>
             startTransition(async () => {
               const r = await updatePlanLimits(plan.id, values);
-              if (r.ok) toast.success(`${plan.name} plan updated`);
+              if (r.ok) toast.success(fmt(t.admin.planSaved, { plan: plan.name }));
               else toast.error(r.error);
             })
           }
         >
-          Save
+          {t.common.save}
         </Button>
       </td>
     </tr>
@@ -59,6 +61,7 @@ export function PlanRow({ plan }: { plan: Plan }) {
 type Feature = { id: string; name: string; credit_cost: number; enabled: boolean };
 
 export function FeatureRow({ feature }: { feature: Feature }) {
+  const { t, fmt } = useI18n();
   const [cost, setCost] = useState(feature.credit_cost);
   const [enabled, setEnabled] = useState(feature.enabled);
   const [pending, startTransition] = useTransition();
@@ -83,7 +86,7 @@ export function FeatureRow({ feature }: { feature: Feature }) {
       <td className="px-3 py-2">
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="size-4 accent-[var(--accent)]" />
-          Enabled
+          {t.admin.enabled}
         </label>
       </td>
       <td className="px-3 py-2 text-right">
@@ -94,12 +97,12 @@ export function FeatureRow({ feature }: { feature: Feature }) {
           onClick={() =>
             startTransition(async () => {
               const r = await updateFeature(feature.id, { credit_cost: cost, enabled });
-              if (r.ok) toast.success(`${feature.name} updated`);
+              if (r.ok) toast.success(fmt(t.admin.featureSaved, { feature: feature.name }));
               else toast.error(r.error);
             })
           }
         >
-          Save
+          {t.common.save}
         </Button>
       </td>
     </tr>

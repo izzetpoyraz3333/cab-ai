@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { getActionT } from "@/i18n/server";
+import type { Dictionary } from "@/i18n";
 import { getSessionUser, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { brandSchema, profileSchema, projectSchema, promptTemplateSchema } from "@/lib/validation/entities";
@@ -17,12 +19,12 @@ import { failure, invalid, textFields, type ActionState, type MutationResult } f
 
 const idSchema = z.uuid();
 
-function dbFailure(context: string, error: { code?: string; message?: string }): string {
-  if (error.message?.includes("plan_limit_brands")) return "You've reached your plan's brand limit.";
-  if (error.message?.includes("plan_limit_projects")) return "You've reached your plan's project limit.";
-  if (error.code === "42501") return "You don't have permission to do that.";
+function dbFailure(t: Dictionary, context: string, error: { code?: string; message?: string }): string {
+  if (error.message?.includes("plan_limit_brands")) return t.actions.planLimitBrands;
+  if (error.message?.includes("plan_limit_projects")) return t.actions.planLimitProjects;
+  if (error.code === "42501") return t.actions.noPermission;
   console.error(`[action] ${context}`, error.code, error.message);
-  return "Something went wrong while saving. Please try again.";
+  return t.actions.saveFailed;
 }
 
 // ---------------------------------------------------------------- brands
@@ -44,10 +46,11 @@ const BRAND_FIELDS = [
 ] as const;
 
 export async function saveBrand(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
   await requireUser();
   const values = textFields(formData, BRAND_FIELDS);
   const parsed = brandSchema.safeParse(values);
-  if (!parsed.success) return invalid(parsed.error, values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
   const b = parsed.data;
   const row = {
     name: b.name,
@@ -68,26 +71,27 @@ export async function saveBrand(_prev: ActionState, formData: FormData): Promise
   const supabase = await createClient();
   const id = formData.get("id");
   if (typeof id === "string" && id) {
-    if (!idSchema.safeParse(id).success) return failure("Invalid brand.");
+    if (!idSchema.safeParse(id).success) return failure(t.actions.invalidItem);
     const { data, error } = await supabase.from("brands").update(row).eq("id", id).select("id").maybeSingle();
-    if (error) return failure(dbFailure("brand.update", error), values);
-    if (!data) return failure("That brand no longer exists.");
+    if (error) return failure(dbFailure(t, "brand.update", error), values);
+    if (!data) return failure(t.actions.itemGone);
     refresh();
-    return { status: "success", message: "Brand profile saved.", values };
+    return { status: "success", message: t.actions.brandSaved, values };
   }
 
   const { data, error } = await supabase.from("brands").insert(row).select("id").single();
-  if (error) return failure(dbFailure("brand.insert", error), values);
+  if (error) return failure(dbFailure(t, "brand.insert", error), values);
   redirect(`/dashboard/brand/${data.id}?created=1`);
 }
 
 export async function deleteBrand(id: string): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid brand." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   const { error, count } = await supabase.from("brands").delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: dbFailure("brand.delete", error) };
-  if (!count) return { ok: false, error: "That brand no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "brand.delete", error) };
+  if (!count) return { ok: false, error: t.actions.itemGone };
   refresh();
   return { ok: true, data: undefined };
 }
@@ -95,10 +99,11 @@ export async function deleteBrand(id: string): Promise<MutationResult> {
 // ---------------------------------------------------------------- projects
 
 export async function saveProject(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
   await requireUser();
   const values = textFields(formData, ["title", "description", "projectType", "brandId"]);
   const parsed = projectSchema.safeParse(values);
-  if (!parsed.success) return invalid(parsed.error, values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
   const p = parsed.data;
   const row = {
     title: p.title,
@@ -110,21 +115,22 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
   const supabase = await createClient();
   const id = formData.get("id");
   if (typeof id === "string" && id) {
-    if (!idSchema.safeParse(id).success) return failure("Invalid project.");
+    if (!idSchema.safeParse(id).success) return failure(t.actions.invalidItem);
     const { data, error } = await supabase.from("projects").update(row).eq("id", id).select("id").maybeSingle();
-    if (error) return failure(dbFailure("project.update", error), values);
-    if (!data) return failure("That project no longer exists.");
+    if (error) return failure(dbFailure(t, "project.update", error), values);
+    if (!data) return failure(t.actions.itemGone);
     refresh();
-    return { status: "success", message: "Project updated." };
+    return { status: "success", message: t.actions.projectUpdated };
   }
   const { data, error } = await supabase.from("projects").insert(row).select("id").single();
-  if (error) return failure(dbFailure("project.insert", error), values);
+  if (error) return failure(dbFailure(t, "project.insert", error), values);
   redirect(`/dashboard/projects/${data.id}`);
 }
 
 export async function setProjectArchived(id: string, archived: boolean): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid project." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("projects")
@@ -132,28 +138,30 @@ export async function setProjectArchived(id: string, archived: boolean): Promise
     .eq("id", id)
     .select("id")
     .maybeSingle();
-  if (error) return { ok: false, error: dbFailure("project.archive", error) };
-  if (!data) return { ok: false, error: "That project no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "project.archive", error) };
+  if (!data) return { ok: false, error: t.actions.itemGone };
   refresh();
   return { ok: true, data: undefined };
 }
 
 export async function deleteProject(id: string): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid project." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   // Assets and campaigns are kept (their project_id is set to null by the FK).
   const { error, count } = await supabase.from("projects").delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: dbFailure("project.delete", error) };
-  if (!count) return { ok: false, error: "That project no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "project.delete", error) };
+  if (!count) return { ok: false, error: t.actions.itemGone };
   return { ok: true, data: undefined };
 }
 
 // ---------------------------------------------------------------- assets
 
 export async function toggleFavorite(id: string, favorite: boolean): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid item." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("generated_assets")
@@ -161,16 +169,17 @@ export async function toggleFavorite(id: string, favorite: boolean): Promise<Mut
     .eq("id", id)
     .select("id")
     .maybeSingle();
-  if (error) return { ok: false, error: dbFailure("asset.favorite", error) };
-  if (!data) return { ok: false, error: "That item no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "asset.favorite", error) };
+  if (!data) return { ok: false, error: t.actions.itemGone };
   refresh();
   return { ok: true, data: undefined };
 }
 
 export async function moveAssetToProject(id: string, projectId: string | null): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
   if (!idSchema.safeParse(id).success || (projectId && !idSchema.safeParse(projectId).success)) {
-    return { ok: false, error: "Invalid item." };
+    return { ok: false, error: t.actions.invalidItem };
   }
   const supabase = await createClient();
   // RLS `with check` rejects a project that belongs to someone else.
@@ -180,8 +189,8 @@ export async function moveAssetToProject(id: string, projectId: string | null): 
     .eq("id", id)
     .select("id")
     .maybeSingle();
-  if (error) return { ok: false, error: dbFailure("asset.move", error) };
-  if (!data) return { ok: false, error: "That item no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "asset.move", error) };
+  if (!data) return { ok: false, error: t.actions.itemGone };
   refresh();
   return { ok: true, data: undefined };
 }
@@ -195,9 +204,10 @@ const assetEditSchema = z.object({
 
 /** Save user edits to a generated asset (edited copy, renamed title). */
 export async function updateAssetContent(input: z.input<typeof assetEditSchema>): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
   const parsed = assetEditSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid content." };
+  if (!parsed.success) return { ok: false, error: t.actions.invalidContent };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("generated_assets")
@@ -209,74 +219,78 @@ export async function updateAssetContent(input: z.input<typeof assetEditSchema>)
     .eq("id", parsed.data.id)
     .select("id")
     .maybeSingle();
-  if (error) return { ok: false, error: dbFailure("asset.update", error) };
-  if (!data) return { ok: false, error: "That item no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "asset.update", error) };
+  if (!data) return { ok: false, error: t.actions.itemGone };
   refresh();
   return { ok: true, data: undefined };
 }
 
 export async function deleteAsset(id: string): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid item." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   const { error, count } = await supabase.from("generated_assets").delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: dbFailure("asset.delete", error) };
-  if (!count) return { ok: false, error: "That item no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "asset.delete", error) };
+  if (!count) return { ok: false, error: t.actions.itemGone };
   refresh();
   return { ok: true, data: undefined };
 }
 
 export async function deleteCampaign(id: string): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid campaign." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   const { error, count } = await supabase.from("campaigns").delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: dbFailure("campaign.delete", error) };
-  if (!count) return { ok: false, error: "That campaign no longer exists." };
+  if (error) return { ok: false, error: dbFailure(t, "campaign.delete", error) };
+  if (!count) return { ok: false, error: t.actions.itemGone };
   return { ok: true, data: undefined };
 }
 
 // ---------------------------------------------------------------- prompt templates
 
 export async function savePromptTemplate(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
   const user = await requireUser();
   const values = textFields(formData, ["title", "description", "category", "template", "language", "tags"]);
   const parsed = promptTemplateSchema.safeParse(values);
-  if (!parsed.success) return invalid(parsed.error, values);
-  const t = parsed.data;
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
+  const tpl = parsed.data;
   const row = {
-    title: t.title,
-    description: t.description ?? null,
-    category: t.category,
-    template: t.template,
-    variables: extractVariables(t.template),
-    language: t.language,
-    tags: t.tags,
+    title: tpl.title,
+    description: tpl.description ?? null,
+    category: tpl.category,
+    template: tpl.template,
+    variables: extractVariables(tpl.template),
+    language: tpl.language,
+    tags: tpl.tags,
   };
-  if (row.variables.length > 12) return failure("Templates can use at most 12 variables.", values);
+  if (row.variables.length > 12) return failure(t.actions.tooManyVariables, values);
 
   const supabase = await createClient();
   const id = formData.get("id");
   if (typeof id === "string" && id) {
-    if (!idSchema.safeParse(id).success) return failure("Invalid template.");
+    if (!idSchema.safeParse(id).success) return failure(t.actions.invalidItem);
     const { data, error } = await supabase.from("prompt_templates").update(row).eq("id", id).select("id").maybeSingle();
-    if (error) return failure(dbFailure("prompt.update", error), values);
-    if (!data) return failure("You can only edit your own templates.");
+    if (error) return failure(dbFailure(t, "prompt.update", error), values);
+    if (!data) return failure(t.actions.ownTemplatesOnly);
   } else {
     const { error } = await supabase.from("prompt_templates").insert({ ...row, user_id: user.id, visibility: "private" });
-    if (error) return failure(dbFailure("prompt.insert", error), values);
+    if (error) return failure(dbFailure(t, "prompt.insert", error), values);
   }
   refresh();
-  return { status: "success", message: "Template saved." };
+  return { status: "success", message: t.actions.templateSaved };
 }
 
 export async function deletePromptTemplate(id: string): Promise<MutationResult> {
+  const { t } = await getActionT();
   await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, error: "Invalid template." };
+  if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const supabase = await createClient();
   const { error, count } = await supabase.from("prompt_templates").delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: dbFailure("prompt.delete", error) };
-  if (!count) return { ok: false, error: "You can only delete your own templates." };
+  if (error) return { ok: false, error: dbFailure(t, "prompt.delete", error) };
+  if (!count) return { ok: false, error: t.actions.ownTemplatesOnly };
   refresh();
   return { ok: true, data: undefined };
 }
@@ -284,25 +298,27 @@ export async function deletePromptTemplate(id: string): Promise<MutationResult> 
 // ---------------------------------------------------------------- profile & security
 
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
   const user = await requireUser();
   const values = textFields(formData, ["displayName", "locale"]);
   const parsed = profileSchema.safeParse(values);
-  if (!parsed.success) return invalid(parsed.error, values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
   const supabase = await createClient();
   const { error } = await supabase
     .from("profiles")
     .update({ display_name: parsed.data.displayName, locale: parsed.data.locale })
     .eq("id", user.id);
-  if (error) return failure(dbFailure("profile.update", error), values);
+  if (error) return failure(dbFailure(t, "profile.update", error), values);
   refresh();
-  return { status: "success", message: "Profile saved.", values };
+  return { status: "success", message: t.actions.profileSaved, values };
 }
 
 export async function signOutEverywhere(): Promise<MutationResult> {
+  const { t } = await getActionT();
   const user = await getSessionUser();
-  if (!user) return { ok: false, error: "You're not signed in." };
+  if (!user) return { ok: false, error: t.actions.notSignedIn };
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: "global" });
-  if (error) return { ok: false, error: "Couldn't sign out other sessions. Please try again." };
+  if (error) return { ok: false, error: t.actions.signOutFailed };
   redirect("/login");
 }

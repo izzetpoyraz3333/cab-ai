@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/form-controls";
 import { Card } from "@/components/ui/surfaces";
 import { CancelledNotice, GenerationErrorPanel, GenerationProgress } from "@/components/dashboard/generation-status";
 import { useGeneration } from "@/hooks/use-generation";
+import { useI18n } from "@/i18n/client";
 import { assistantReplySchema, type AssistantReply } from "@/lib/validation/assistant";
 
 const parseReply = (content: unknown): AssistantReply | null => {
@@ -17,14 +18,9 @@ const parseReply = (content: unknown): AssistantReply | null => {
   return parsed.success ? parsed.data : null;
 };
 
-const starters = [
-  "Which tool should I use to plan a product launch on Instagram?",
-  "Help me draft a campaign brief for a summer sale at my coffee shop.",
-  "What have I created recently?",
-  "Find my campaigns about e-bikes.",
-];
-
 export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cost: number | null; configured: boolean; initialQuestion?: string }) {
+  const { t, fmt } = useI18n();
+  const a = t.assistant;
   const router = useRouter();
   const [question, setQuestion] = useState(initialQuestion);
   const [asked, setAsked] = useState("");
@@ -51,7 +47,7 @@ export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cos
           }}
         >
           <label htmlFor="assistant-question" className="sr-only">
-            Ask the assistant
+            {a.ask}
           </label>
           <Textarea
             id="assistant-question"
@@ -63,7 +59,7 @@ export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cos
                 void ask(question);
               }
             }}
-            placeholder="Ask which tool to use, get a campaign brief drafted, or find something you saved…"
+            placeholder={a.placeholder}
             rows={3}
             maxLength={1000}
             disabled={pending}
@@ -71,10 +67,10 @@ export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cos
           />
           <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-3">
             <p className="flex items-center gap-1.5 text-xs text-subtle">
-              <Coins className="size-3.5" aria-hidden /> {cost ?? "–"} credit per answer · Enter to send, Shift+Enter for a new line
+              <Coins className="size-3.5 shrink-0" aria-hidden /> {fmt(a.costHint, { cost: cost ?? "–" })}
             </p>
             <Button type="submit" size="sm" loading={pending} disabled={!configured || question.trim().length < 3}>
-              <Send /> Ask
+              <Send /> {a.send}
             </Button>
           </div>
         </form>
@@ -82,7 +78,7 @@ export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cos
 
       {state.status === "idle" && (
         <div className="grid gap-2 sm:grid-cols-2">
-          {starters.map((s) => (
+          {a.starters.map((s) => (
             <button
               key={s}
               type="button"
@@ -95,13 +91,13 @@ export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cos
           ))}
         </div>
       )}
-      {!configured && <p className="text-sm text-warning">AI generation isn&apos;t configured on this server yet.</p>}
-      {state.status === "pending" && <GenerationProgress startedAt={state.startedAt} onCancel={cancel} label="Thinking" />}
+      {!configured && <p className="text-sm text-warning">{t.generation.notConfigured}</p>}
+      {state.status === "pending" && <GenerationProgress startedAt={state.startedAt} onCancel={cancel} label={a.thinking} />}
       {state.status === "cancelled" && <CancelledNotice />}
       {state.status === "error" && <GenerationErrorPanel error={state.error} onRetry={retry} />}
       {state.status === "success" && (
         <Card className="animate-fade-in p-5" aria-live="polite">
-          <p className="text-xs text-subtle">You asked: {asked}</p>
+          <p className="text-xs text-subtle">{fmt(a.youAsked, { q: asked })}</p>
           <div className="mt-3 flex gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-text">
               <Bot className="size-4" aria-hidden />
@@ -113,14 +109,14 @@ export function AssistantPanel({ cost, configured, initialQuestion = "" }: { cos
                   {state.result.content.links.map((l) => (
                     <Button key={l.href} asChild size="sm" variant="secondary">
                       <Link href={l.href}>
-                        {l.label} <ArrowRight />
+                        {a.links[l.key]} <ArrowRight />
                       </Link>
                     </Button>
                   ))}
                 </div>
               )}
             </div>
-            <CopyButton value={state.result.content.reply} label="Copy reply" />
+            <CopyButton value={state.result.content.reply} label={a.copyReply} />
           </div>
         </Card>
       )}

@@ -4,10 +4,12 @@ import { useOptimistic, useTransition } from "react";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 import { toggleFavorite } from "@/lib/actions/workspace";
 import { cn } from "@/lib/utils";
 
 export function FavoriteButton({ assetId, isFavorite, withLabel = false }: { assetId: string; isFavorite: boolean; withLabel?: boolean }) {
+  const { t } = useI18n();
   const [pending, startTransition] = useTransition();
   const [optimistic, setOptimistic] = useOptimistic(isFavorite);
 
@@ -21,7 +23,7 @@ export function FavoriteButton({ assetId, isFavorite, withLabel = false }: { ass
     });
   }
 
-  const label = optimistic ? "Remove from favorites" : "Add to favorites";
+  const label = optimistic ? t.toolbar.removeFavorite : t.toolbar.addFavorite;
   return (
     <Button
       type="button"
@@ -34,7 +36,7 @@ export function FavoriteButton({ assetId, isFavorite, withLabel = false }: { ass
       title={label}
     >
       <Star className={cn(optimistic && "fill-warning text-warning")} />
-      {withLabel && (optimistic ? "Favorited" : "Favorite")}
+      {withLabel && (optimistic ? t.toolbar.favorited : t.toolbar.favorite)}
     </Button>
   );
 }

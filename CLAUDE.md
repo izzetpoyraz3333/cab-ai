@@ -30,5 +30,8 @@ TypeScript strict, Tailwind v4, Supabase (Auth + Postgres + RLS), Google Gemini.
   `fail_generation` RPCs (service role). Costs live in the `ai_features` table.
 - Schema changes = a new file in `supabase/migrations/`, then update `src/lib/supabase/database.types.ts`
   and `docs/DATABASE_SCHEMA.md`, and add a PGlite test in `tests/db/`.
+- i18n: never hard-code UI text. Add the key to `src/i18n/dictionaries/en.ts` and `tr.ts`, then use
+  `getT()` (server), `useI18n()` (client) or `getActionT()` (actions/routes). Zod messages are `v.*` keys.
+  Pages live under `src/app/[locale]/`; links stay unprefixed (`/pricing`), the proxy adds the language.
 - UI: tokens in `src/app/globals.css`; primitives in `src/components/ui`. Dark theme only.
 - Never print `.env*` values. Never use `NEXT_PUBLIC_` for secrets.

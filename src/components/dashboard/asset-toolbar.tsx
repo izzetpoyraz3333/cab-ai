@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/client";
 import { deleteAsset, moveAssetToProject } from "@/lib/actions/workspace";
 import { downloadText, slugify } from "@/lib/export";
 import { FavoriteButton } from "./favorite-button";
@@ -32,16 +33,9 @@ type AssetToolbarProps = {
   afterDelete?: string;
 };
 
-export function AssetToolbar({
-  assetId,
-  title,
-  isFavorite,
-  projectId,
-  projects,
-  exportText,
-  exportJson,
-  afterDelete = "/dashboard/library",
-}: AssetToolbarProps) {
+export function AssetToolbar({ assetId, title, isFavorite, projectId, projects, exportText, exportJson, afterDelete = "/dashboard/library" }: AssetToolbarProps) {
+  const { t, fmt } = useI18n();
+  const tb = t.toolbar;
   const router = useRouter();
   const [currentProject, setCurrentProject] = useState(projectId);
   const [pending, startTransition] = useTransition();
@@ -51,7 +45,8 @@ export function AssetToolbar({
       const result = await moveAssetToProject(assetId, target);
       if (!result.ok) return void toast.error(result.error);
       setCurrentProject(target);
-      toast.success(target ? `Saved to “${projects.find((p) => p.id === target)?.title ?? "project"}”` : "Removed from project");
+      const name = projects.find((p) => p.id === target)?.title ?? "";
+      toast.success(target ? fmt(tb.savedTo, { project: name }) : tb.removed);
     });
   }
 
@@ -63,14 +58,12 @@ export function AssetToolbar({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="sm" loading={pending}>
-            <FolderInput /> {projectLabel ? `In: ${projectLabel}` : "Save to project"}
+            <FolderInput /> {projectLabel ? fmt(tb.inProject, { project: projectLabel }) : tb.saveToProject}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-          <DropdownMenuLabel>Move to project</DropdownMenuLabel>
-          {projects.length === 0 && (
-            <DropdownMenuItem onSelect={() => router.push("/dashboard/projects?new=1")}>Create a project first…</DropdownMenuItem>
-          )}
+          <DropdownMenuLabel>{tb.moveToProject}</DropdownMenuLabel>
+          {projects.length === 0 && <DropdownMenuItem onSelect={() => router.push("/dashboard/projects?new=1")}>{tb.createProjectFirst}</DropdownMenuItem>}
           {projects.map((p) => (
             <DropdownMenuItem key={p.id} onSelect={() => move(p.id)} disabled={p.id === currentProject}>
               {p.title}
@@ -79,7 +72,7 @@ export function AssetToolbar({
           {currentProject && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => move(null)}>Remove from project</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => move(null)}>{tb.removeFromProject}</DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
@@ -87,27 +80,25 @@ export function AssetToolbar({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="sm">
-            <Download /> Export
+            <Download /> {tb.export}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={() => downloadText(`${slugify(title)}.txt`, exportText())}>Plain text (.txt)</DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => downloadText(`${slugify(title)}.json`, JSON.stringify(exportJson(), null, 2), "application/json")}
-          >
-            Structured data (.json)
+          <DropdownMenuItem onSelect={() => downloadText(`${slugify(title)}.txt`, exportText())}>{tb.exportTxt}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => downloadText(`${slugify(title)}.json`, JSON.stringify(exportJson(), null, 2), "application/json")}>
+            {tb.exportJson}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <ConfirmDialog
         trigger={
           <Button variant="ghost" size="sm" className="text-danger hover:bg-danger-soft hover:text-danger">
-            <Trash2 /> Delete
+            <Trash2 /> {tb.delete}
           </Button>
         }
-        title="Delete this item?"
-        description="It will be permanently removed from your library. This can't be undone."
-        confirmLabel="Delete"
+        title={tb.deleteTitle}
+        description={tb.deleteBody}
+        confirmLabel={tb.delete}
         destructive
         onConfirm={async () => {
           const result = await deleteAsset(assetId);
@@ -115,7 +106,7 @@ export function AssetToolbar({
             toast.error(result.error);
             return false;
           }
-          toast.success("Deleted");
+          toast.success(tb.deleted);
           router.push(afterDelete);
         }}
       />

@@ -73,11 +73,12 @@ describe("prompt delimiters", () => {
 });
 
 describe("assistant links", () => {
-  it("accepts in-app links only", () => {
-    const ok = assistantReplySchema.safeParse({ reply: "hi", tool: "none", links: [{ label: "Go", href: "/dashboard/create?name=x" }] });
+  it("accepts in-app links with known keys only", () => {
+    expect(assistantReplySchema.safeParse({ reply: "hi", tool: "none", links: [{ key: "evil", href: "/dashboard" }] }).success).toBe(false);
+    const ok = assistantReplySchema.safeParse({ reply: "hi", tool: "none", links: [{ key: "draft", href: "/dashboard/create?name=x" }] });
     expect(ok.success).toBe(true);
     for (const href of ["https://evil.example", "//evil.example", "/admin", "javascript:alert(1)"]) {
-      const bad = assistantReplySchema.safeParse({ reply: "hi", tool: "none", links: [{ label: "Go", href }] });
+      const bad = assistantReplySchema.safeParse({ reply: "hi", tool: "none", links: [{ key: "library", href }] });
       expect(bad.success).toBe(false);
     }
   });

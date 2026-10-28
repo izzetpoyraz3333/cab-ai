@@ -32,6 +32,18 @@ describe("profiles", () => {
     expect(r.rows[0]).toEqual({ email: "alice@example.com", plan_id: "free" });
   });
 
+  it("take the sign-up language as their locale, ignoring unsupported values", async () => {
+    const insert = (meta: string) =>
+      db.query<{ id: string }>(`insert into auth.users (email, raw_user_meta_data) values ($1, $2::jsonb) returning id`, [
+        `${crypto.randomUUID()}@example.com`,
+        meta,
+      ]);
+    const turkish = (await insert('{"locale":"tr"}')).rows[0].id;
+    const bogus = (await insert('{"locale":"xx"}')).rows[0].id;
+    const r = await db.query<{ id: string; locale: string }>(`select id, locale from profiles where id = any($1::uuid[])`, [[turkish, bogus]]);
+    expect(Object.fromEntries(r.rows.map((row) => [row.id, row.locale]))).toEqual({ [turkish]: "tr", [bogus]: "en" });
+  });
+
   it("are only readable by their owner", async () => {
     const rows = await as(db, "authenticated", bob, (tx) => tx.query(`select id from profiles`));
     expect(rows.rows).toEqual([{ id: bob }]);

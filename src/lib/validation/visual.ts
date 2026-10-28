@@ -8,12 +8,12 @@ const optionalText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max, `Keep this under ${max} characters.`)
+    .max(max, `v.max:${max}`)
     .optional()
     .transform((v) => (v ? v : undefined));
 
 export const visualInputSchema = z.object({
-  description: z.string().trim().min(8, "Describe the image in a sentence or two.").max(1200),
+  description: z.string().trim().min(8, "v.imageDescription").max(1200, "v.max:1200"),
   style: z.enum(imageStyles),
   aspectRatio: z.enum(ratioValues),
   platform: z.enum(platformValues).optional().or(z.literal("").transform(() => undefined)),

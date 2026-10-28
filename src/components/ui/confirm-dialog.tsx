@@ -10,13 +10,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import { useI18n } from "@/i18n/client";
 import { Button } from "./button";
 
 type ConfirmDialogProps = {
   trigger: React.ReactNode;
   title: string;
   description: string;
-  confirmLabel?: string;
+  confirmLabel: string;
   destructive?: boolean;
   /** Resolve to close the dialog; throw or return false to keep it open. */
   onConfirm: () => Promise<boolean | void>;
@@ -26,10 +27,11 @@ export function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel,
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -43,7 +45,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button
             variant={destructive ? "danger" : "primary"}

@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 export const assistantQuestionSchema = z.object({
-  question: z.string().trim().min(3, "Ask a question.").max(1000, "Keep questions under 1,000 characters."),
+  question: z.string().trim().min(3, "v.question").max(1000, "v.questionMax"),
   save: z.boolean().default(false),
 });
 
 /** Links are only rendered if they point inside the app. */
 const internalLink = z.object({
-  label: z.string().max(80),
+  key: z.enum(["campaign_studio", "visual_lab", "brand", "prompts", "library", "projects", "draft"]),
   href: z.string().regex(/^\/dashboard(\/[\w\-/]*)?(\?[^\s]*)?$/),
 });
 

@@ -4,25 +4,25 @@ export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(1, "Enter your email address.")
-  .max(254, "That email address is too long.")
-  .pipe(z.email("Enter a valid email address."));
+  .min(1, "v.emailRequired")
+  .max(254, "v.emailTooLong")
+  .pipe(z.email("v.emailInvalid"));
 
 // bcrypt (used by Supabase Auth) only considers the first 72 bytes.
 export const passwordSchema = z
   .string()
-  .min(8, "Use at least 8 characters.")
-  .max(72, "Use at most 72 characters.")
-  .regex(/[a-zA-Z]/, "Include at least one letter.")
-  .regex(/[0-9]/, "Include at least one number.");
+  .min(8, "v.passwordMin")
+  .max(72, "v.passwordMax")
+  .regex(/[a-zA-Z]/, "v.passwordLetter")
+  .regex(/[0-9]/, "v.passwordNumber");
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, "Enter your password.").max(72),
+  password: z.string().min(1, "v.passwordRequired").max(72),
 });
 
 export const registerSchema = z.object({
-  displayName: z.string().trim().min(1, "Tell us what to call you.").max(80),
+  displayName: z.string().trim().min(1, "v.displayName").max(80, "v.max:80"),
   email: emailSchema,
   password: passwordSchema,
 });
@@ -36,5 +36,5 @@ export const resetPasswordSchema = z
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match.",
+    message: "v.passwordsMatch",
   });

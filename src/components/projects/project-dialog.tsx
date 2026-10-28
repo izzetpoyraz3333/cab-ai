@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { projectTypes } from "@/config/options";
+import { useI18n } from "@/i18n/client";
 import { saveProject } from "@/lib/actions/workspace";
 import { idleState, type ActionState } from "@/lib/actions/types";
 
@@ -19,6 +20,8 @@ type ProjectDialogProps = {
 };
 
 export function ProjectDialog({ brands, project, openFromQuery = false }: ProjectDialogProps) {
+  const { t } = useI18n();
+  const p = t.projects;
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -42,23 +45,23 @@ export function ProjectDialog({ brands, project, openFromQuery = false }: Projec
       <DialogTrigger asChild>
         {project ? (
           <Button variant="secondary" size="sm">
-            <Pencil /> Edit
+            <Pencil /> {t.common.edit}
           </Button>
         ) : (
           <Button>
-            <Plus /> New project
+            <Plus /> {p.newProject}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{project ? "Edit project" : "New project"}</DialogTitle>
-          <DialogDescription>Projects group campaigns and prompts for a client, launch or theme.</DialogDescription>
+          <DialogTitle>{project ? p.editProject : p.newProject}</DialogTitle>
+          <DialogDescription>{p.dialogBody}</DialogDescription>
         </DialogHeader>
         <form action={action} className="flex flex-col gap-4" noValidate>
           {project && <input type="hidden" name="id" value={project.id} />}
           <FormMessage state={state.status === "error" ? state : idleState} />
-          <Field label="Title" htmlFor="project-title" error={errors.title}>
+          <Field label={p.fieldTitle} htmlFor="project-title" error={errors.title}>
             <Input
               {...describedBy("project-title", errors.title)}
               name="title"
@@ -69,18 +72,18 @@ export function ProjectDialog({ brands, project, openFromQuery = false }: Projec
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Type" htmlFor="project-type">
+            <Field label={p.type} htmlFor="project-type">
               <Select id="project-type" name="projectType" defaultValue={v.projectType ?? project?.project_type ?? "campaign"}>
-                {projectTypes.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
+                {projectTypes.map((x) => (
+                  <option key={x.value} value={x.value}>
+                    {t.options.projectTypes[x.value]}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Brand" htmlFor="project-brand" optional>
+            <Field label={p.brand} htmlFor="project-brand" optional>
               <Select id="project-brand" name="brandId" defaultValue={v.brandId ?? project?.brand_id ?? ""}>
-                <option value="">None</option>
+                <option value="">{t.common.none}</option>
                 {brands.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -89,7 +92,7 @@ export function ProjectDialog({ brands, project, openFromQuery = false }: Projec
               </Select>
             </Field>
           </div>
-          <Field label="Description" htmlFor="project-description" optional error={errors.description}>
+          <Field label={p.descriptionField} htmlFor="project-description" optional error={errors.description}>
             <Textarea
               {...describedBy("project-description", errors.description)}
               name="description"
@@ -100,9 +103,9 @@ export function ProjectDialog({ brands, project, openFromQuery = false }: Projec
           </Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t.common.cancel}
             </Button>
-            <SubmitButton>{project ? "Save" : "Create project"}</SubmitButton>
+            <SubmitButton>{project ? t.common.save : p.create}</SubmitButton>
           </div>
         </form>
       </DialogContent>

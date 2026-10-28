@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getActionT } from "@/i18n/server";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env/public";
 import { createClient } from "@/lib/supabase/server";
@@ -12,8 +13,6 @@ import {
 } from "@/lib/validation/auth";
 import { failure, invalid, textFields, type ActionState } from "./types";
 
-const NOT_CONFIGURED = "Sign-in is not available yet: the authentication service has not been configured.";
-
 function callbackUrl(next: string) {
   const url = new URL("/auth/callback", publicEnv.siteUrl);
   url.searchParams.set("next", next);
@@ -21,93 +20,88 @@ function callbackUrl(next: string) {
 }
 
 export async function signIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
   const values = textFields(formData, ["email"]);
   const parsed = loginSchema.safeParse({ ...values, password: formData.get("password") });
-  if (!parsed.success) return invalid(parsed.error, values);
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED, values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
+  if (!isSupabaseConfigured()) return failure(t.actions.authNotConfigured, values);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
-    if (error.code === "email_not_confirmed") {
-      return failure("Please confirm your email address first — check your inbox for the link.", values);
-    }
-    if (error.status === 429) return failure("Too many attempts. Please wait a minute and try again.", values);
+    if (error.code === "email_not_confirmed") return failure(t.actions.confirmEmail, values);
+    if (error.status === 429) return failure(t.actions.tooManyAttempts, values);
     // Generic on purpose: don't reveal whether the email exists.
-    return failure("Incorrect email or password.", values);
+    return failure(t.actions.badCredentials, values);
   }
   redirect(safeRedirectPath(formData.get("next")));
 }
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t, locale } = await getActionT();
   const values = textFields(formData, ["displayName", "email"]);
   const parsed = registerSchema.safeParse({ ...values, password: formData.get("password") });
-  if (!parsed.success) return invalid(parsed.error, values);
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED, values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
+  if (!isSupabaseConfigured()) return failure(t.actions.authNotConfigured, values);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { display_name: parsed.data.displayName },
+      // The profile trigger copies display_name and locale into public.profiles.
+      data: { display_name: parsed.data.displayName, locale },
       emailRedirectTo: callbackUrl("/dashboard"),
     },
   });
   if (error) {
-    if (error.code === "weak_password") return failure("That password is too easy to guess. Try a longer one.", values);
-    if (error.status === 429) return failure("Too many sign-up attempts. Please wait a minute and try again.", values);
-    if (error.code === "user_already_exists") {
-      // Only returned when email confirmation is disabled; keep the message neutral.
-      return failure("We couldn't create an account with those details. Try signing in instead.", values);
-    }
-    return failure("We couldn't create your account right now. Please try again.", values);
+    if (error.code === "weak_password") return failure(t.actions.weakPassword, values);
+    if (error.status === 429) return failure(t.actions.tooManySignups, values);
+    // Only returned when email confirmation is disabled; keep the message neutral.
+    if (error.code === "user_already_exists") return failure(t.actions.cannotCreate, values);
+    return failure(t.actions.signupFailed, values);
   }
 
   if (data.session) redirect("/dashboard");
-  return {
-    status: "success",
-    message: "Check your inbox — we sent a confirmation link to finish creating your account.",
-  };
+  return { status: "success", message: t.actions.checkInbox };
 }
 
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
   const values = textFields(formData, ["email"]);
   const parsed = forgotPasswordSchema.safeParse(values);
-  if (!parsed.success) return invalid(parsed.error, values);
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED, values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
+  if (!isSupabaseConfigured()) return failure(t.actions.authNotConfigured, values);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: callbackUrl("/reset-password"),
   });
-  if (error?.status === 429) return failure("Too many requests. Please wait a minute and try again.");
+  if (error?.status === 429) return failure(t.actions.tooManyRequests, values);
   // Same response whether or not the account exists.
-  return {
-    status: "success",
-    message: "If an account exists for that email, a reset link is on its way. It expires in one hour.",
-  };
+  return { status: "success", message: t.actions.resetSent };
 }
 
 export async function updatePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  if (!isSupabaseConfigured()) return failure(NOT_CONFIGURED);
+  const { t } = await getActionT();
   const parsed = resetPasswordSchema.safeParse({
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
   });
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) return invalid(parsed.error, undefined, t.actions.fixFields);
+  if (!isSupabaseConfigured()) return failure(t.actions.authNotConfigured);
 
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) return failure("Your reset link has expired. Request a new one.");
+  if (!claims?.claims?.sub) return failure(t.actions.resetExpired);
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
-    if (error.code === "same_password") return failure("Choose a password you haven't used for this account.");
-    if (error.code === "weak_password") return failure("That password is too easy to guess. Try a longer one.");
-    return failure("We couldn't update your password. Please try again.");
+    if (error.code === "same_password") return failure(t.actions.samePassword);
+    if (error.code === "weak_password") return failure(t.actions.weakPassword);
+    return failure(t.actions.updatePasswordFailed);
   }
-  return { status: "success", message: "Your password has been updated." };
+  return { status: "success", message: t.actions.passwordUpdated };
 }
 
 export async function signOut() {

@@ -8,6 +8,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Input, Textarea } from "@/components/ui/form-controls";
 import { Badge, Card } from "@/components/ui/surfaces";
 import { AssetToolbar, type ProjectOption } from "@/components/dashboard/asset-toolbar";
+import { useI18n } from "@/i18n/client";
 import { campaignToText } from "@/lib/ai/prompts/campaign";
 import { updateAssetContent } from "@/lib/actions/workspace";
 import type { CampaignOutput } from "@/lib/validation/campaign";
@@ -23,6 +24,8 @@ type CampaignResultProps = {
 };
 
 export function CampaignResult({ assetId, title, content, isFavorite, projectId, projects, afterDelete }: CampaignResultProps) {
+  const { t, fmt } = useI18n();
+  const r = t.campaignResult;
   const [saved, setSaved] = useState(content);
   const [draft, setDraft] = useState(content);
   const [assetTitle, setAssetTitle] = useState(title);
@@ -48,7 +51,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
       setSaved(cleaned);
       setDraft(cleaned);
       setEditing(false);
-      toast.success("Changes saved");
+      toast.success(r.saved);
     });
   }
 
@@ -60,7 +63,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           {editing ? (
-            <Input aria-label="Title" value={assetTitle} onChange={(e) => setAssetTitle(e.target.value)} maxLength={160} />
+            <Input aria-label={r.title} value={assetTitle} onChange={(e) => setAssetTitle(e.target.value)} maxLength={160} />
           ) : (
             <h2 className="text-xl font-semibold tracking-tight">{assetTitle}</h2>
           )}
@@ -70,15 +73,15 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
           {editing ? (
             <>
               <Button size="sm" variant="ghost" onClick={() => (setDraft(saved), setAssetTitle(title), setEditing(false))} disabled={pending}>
-                <X /> Cancel
+                <X /> {r.cancel}
               </Button>
               <Button size="sm" onClick={save} loading={pending}>
-                <Check /> Save changes
+                <Check /> {r.save}
               </Button>
             </>
           ) : (
             <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil /> Edit
+              <Pencil /> {r.edit}
             </Button>
           )}
         </div>
@@ -99,15 +102,15 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
 
       <Card className="relative overflow-hidden p-6">
         <div className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-accent/15 blur-3xl" />
-        <p className="text-xs font-medium tracking-wide text-accent-text uppercase">Concept</p>
+        <p className="text-xs font-medium tracking-wide text-accent-text uppercase">{r.concept}</p>
         <h3 className="mt-2 text-lg font-semibold">{data.concept.name}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted">{data.concept.description}</p>
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <ListSection title="Headlines" items={data.headlines} editing={editing} onEdit={(i, v) => editList("headlines", i, v)} />
+        <ListSection title={r.headlines} items={data.headlines} editing={editing} onEdit={(i, v) => editList("headlines", i, v)} />
         <ListSection
-          title="Calls to action"
+          title={r.ctas}
           items={data.callsToAction}
           editing={editing}
           onEdit={(i, v) => editList("callsToAction", i, v)}
@@ -115,7 +118,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
       </div>
 
       <ListSection
-        title="Primary text"
+        title={r.primaryText}
         items={data.primaryTexts}
         editing={editing}
         multiline
@@ -124,13 +127,13 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
-          <SectionTitle>Platform adaptations</SectionTitle>
+          <SectionTitle>{r.adaptations}</SectionTitle>
           <div className="mt-3 space-y-4">
             {data.platformAdaptations.map((p, i) => (
               <div key={`${p.platform}-${i}`} className="rounded-lg bg-bg-subtle p-4">
                 <div className="flex items-center justify-between gap-2">
                   <Badge tone="info">{p.platform}</Badge>
-                  <CopyButton value={p.copy} label={`Copy ${p.platform} copy`} />
+                  <CopyButton value={p.copy} label={fmt(r.copyPlatform, { platform: p.platform })} />
                 </div>
                 <p className="mt-3 text-sm leading-relaxed whitespace-pre-line">{p.copy}</p>
                 {p.notes && <p className="mt-2 text-xs text-subtle">{p.notes}</p>}
@@ -139,7 +142,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
           </div>
         </Card>
         <Card className="p-5">
-          <SectionTitle>Audience messaging</SectionTitle>
+          <SectionTitle>{r.audienceMessaging}</SectionTitle>
           <dl className="mt-3 space-y-3">
             {data.audienceMessaging.map((a, i) => (
               <div key={`${a.segment}-${i}`}>
@@ -152,7 +155,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
       </div>
 
       <Card className="p-5">
-        <SectionTitle>Creative direction</SectionTitle>
+        <SectionTitle>{r.creativeDirection}</SectionTitle>
         <p className="mt-3 text-sm leading-relaxed">{data.creativeDirection.visualStyle}</p>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted">
           {data.creativeDirection.imageIdeas.map((idea, i) => (
@@ -167,7 +170,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
                 {h.startsWith("#") ? h : `#${h}`}
               </span>
             ))}
-            <CopyButton value={data.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")} label="Copy hashtags" />
+            <CopyButton value={data.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")} label={r.copyHashtags} />
           </div>
         )}
       </Card>
@@ -192,6 +195,7 @@ function ListSection({
   multiline?: boolean;
   onEdit: (index: number, value: string) => void;
 }) {
+  const { t, fmt } = useI18n();
   return (
     <Card className="p-5">
       <SectionTitle>{title}</SectionTitle>
@@ -208,7 +212,7 @@ function ListSection({
             ) : (
               <>
                 <p className="flex-1 text-sm leading-relaxed whitespace-pre-line">{item}</p>
-                <CopyButton value={item} label={`Copy ${title.toLowerCase()} ${i + 1}`} />
+                <CopyButton value={item} label={fmt(t.campaignResult.copyItem, { section: title, n: i + 1 })} />
               </>
             )}
           </li>

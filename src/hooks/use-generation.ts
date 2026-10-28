@@ -54,7 +54,7 @@ export function useGeneration<TBody, TContent>(endpoint: string, parse: (content
         console.warn("generation request failed", error);
         return finish({
           status: "error",
-          error: { code: "network", message: "We couldn't reach the server. Check your connection and retry." },
+          error: { code: "network", message: "network" },
         });
       }
 
@@ -63,14 +63,14 @@ export function useGeneration<TBody, TContent>(endpoint: string, parse: (content
       if (!response.ok || !isOk(json)) {
         const err = isErrorBody(json)
           ? json.error
-          : { code: "internal", message: "Something went wrong on our side. Please try again." };
+          : { code: "internal", message: "internal" };
         return finish({ status: "error", error: err });
       }
       const content = parse(json.content);
       if (!content) {
         return finish({
           status: "error",
-          error: { code: "invalid", message: "The result couldn't be displayed. It's saved in your library." },
+          error: { code: "invalid", message: "invalid" },
         });
       }
       return finish({

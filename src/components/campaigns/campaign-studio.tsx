@@ -8,17 +8,12 @@ import { ChevronDown, Coins, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Card } from "@/components/ui/surfaces";
-import { CancelledNotice, GenerationErrorPanel, GenerationProgress } from "@/components/dashboard/generation-status";
+import { CancelledNotice, CostLine, GenerationErrorPanel, GenerationProgress } from "@/components/dashboard/generation-status";
 import type { ProjectOption } from "@/components/dashboard/asset-toolbar";
 import { campaignObjectives, languages, platforms, tones } from "@/config/options";
 import { useGeneration } from "@/hooks/use-generation";
-import {
-  campaignInputSchema,
-  campaignOutputSchema,
-  type CampaignFormValues,
-  type CampaignInput,
-  type CampaignOutput,
-} from "@/lib/validation/campaign";
+import { useI18n } from "@/i18n/client";
+import { campaignInputSchema, campaignOutputSchema, type CampaignFormValues, type CampaignInput, type CampaignOutput } from "@/lib/validation/campaign";
 import { CampaignResult } from "./campaign-result";
 
 type CampaignStudioProps = {
@@ -56,17 +51,18 @@ const DEFAULTS: CampaignFormValues = {
 };
 
 export function CampaignStudio({ brands, projects, cost, remaining, configured, initial, campaignId: initialCampaignId }: CampaignStudioProps) {
+  const { t, locale } = useI18n();
+  const s = t.studio;
+  const o = t.options;
   const [showAdvanced, setShowAdvanced] = useState(Boolean(initial?.keywords || initial?.constraints || initial?.callToAction));
   const [campaignId, setCampaignId] = useState(initialCampaignId);
   const resultRef = useRef<HTMLDivElement>(null);
-  const { state, generate, retry, cancel } = useGeneration<CampaignInput & { campaignId?: string }, CampaignOutput>(
-    "/api/generate/campaign",
-    parseCampaign,
-  );
+  const { state, generate, retry, cancel } = useGeneration<CampaignInput & { campaignId?: string }, CampaignOutput>("/api/generate/campaign", parseCampaign);
 
   const form = useForm<CampaignFormValues, unknown, CampaignInput>({
     resolver: zodResolver(campaignInputSchema),
-    defaultValues: { ...DEFAULTS, brandId: brands.length === 1 ? brands[0].id : "", ...initial },
+    // Output language follows the interface language unless a brief says otherwise.
+    defaultValues: { ...DEFAULTS, language: locale === "tr" ? "Turkish" : "English", brandId: brands.length === 1 ? brands[0].id : "", ...initial },
   });
   const { register, handleSubmit, formState } = form;
   const errors = formState.errors;
@@ -95,32 +91,32 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
       <Card className="h-fit p-5 xl:sticky xl:top-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-busy={pending}>
           <fieldset disabled={pending} className="contents">
-            <Field label="Campaign name" htmlFor="name" error={err("name")}>
-              <Input {...describedBy("name", err("name"))} {...register("name")} placeholder="Spring e-bike launch" maxLength={120} />
+            <Field label={s.name} htmlFor="name" error={err("name")}>
+              <Input {...describedBy("name", err("name"))} {...register("name")} placeholder={s.namePlaceholder} maxLength={120} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Objective" htmlFor="objective" error={err("objective")}>
+              <Field label={s.objective} htmlFor="objective" error={err("objective")}>
                 <Select {...describedBy("objective", err("objective"))} {...register("objective")}>
-                  {campaignObjectives.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
+                  {campaignObjectives.map((x) => (
+                    <option key={x.value} value={x.value}>
+                      {o.objectives[x.value]}
                     </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Platform" htmlFor="platform" error={err("platform")}>
+              <Field label={s.platform} htmlFor="platform" error={err("platform")}>
                 <Select {...describedBy("platform", err("platform"))} {...register("platform")}>
-                  {platforms.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
+                  {platforms.map((x) => (
+                    <option key={x.value} value={x.value}>
+                      {o.platforms[x.value]}
                     </option>
                   ))}
                 </Select>
               </Field>
             </div>
-            <Field label="Brand" htmlFor="brandId" hint={brands.length === 0 ? "No brand yet — results use the tone below." : undefined}>
+            <Field label={s.brand} htmlFor="brandId" hint={brands.length === 0 ? s.noBrandHint : undefined}>
               <Select id="brandId" {...register("brandId")}>
-                <option value="">No brand profile</option>
+                <option value="">{s.noBrand}</option>
                 {brands.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -128,46 +124,35 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
                 ))}
               </Select>
             </Field>
-            <Field label="Product or service" htmlFor="product" error={err("product")}>
-              <Textarea
-                {...describedBy("product", err("product"))}
-                {...register("product")}
-                rows={2}
-                placeholder="A foldable e-bike with 80 km range for city commuters"
-              />
+            <Field label={s.product} htmlFor="product" error={err("product")}>
+              <Textarea {...describedBy("product", err("product"))} {...register("product")} rows={2} placeholder={s.productPlaceholder} />
             </Field>
-            <Field label="Target audience" htmlFor="audience" error={err("audience")}>
-              <Textarea
-                {...describedBy("audience", err("audience"))}
-                {...register("audience")}
-                rows={2}
-                placeholder="Urban professionals aged 25–40 who commute 5–15 km"
-              />
+            <Field label={s.audience} htmlFor="audience" error={err("audience")}>
+              <Textarea {...describedBy("audience", err("audience"))} {...register("audience")} rows={2} placeholder={s.audiencePlaceholder} />
             </Field>
-            <Field label="Main message" htmlFor="message" error={err("message")}>
-              <Textarea
-                {...describedBy("message", err("message"))}
-                {...register("message")}
-                rows={2}
-                placeholder="Skip traffic and arrive fresh — no sweat, no parking."
-              />
+            <Field label={s.message} htmlFor="message" error={err("message")}>
+              <Textarea {...describedBy("message", err("message"))} {...register("message")} rows={2} placeholder={s.messagePlaceholder} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Tone" htmlFor="tone">
+              <Field label={s.tone} htmlFor="tone">
                 <Select id="tone" {...register("tone")}>
-                  {tones.map((t) => (
-                    <option key={t}>{t}</option>
+                  {tones.map((x) => (
+                    <option key={x} value={x}>
+                      {o.tones[x]}
+                    </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Language" htmlFor="language">
+              <Field label={s.language} htmlFor="language">
                 <Select id="language" {...register("language")}>
-                  {languages.map((l) => (
-                    <option key={l}>{l}</option>
+                  {languages.map((x) => (
+                    <option key={x} value={x}>
+                      {o.languages[x]}
+                    </option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Variations" htmlFor="variations">
+              <Field label={s.variations} htmlFor="variations">
                 <Select id="variations" {...register("variations")}>
                   {[2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
@@ -186,25 +171,25 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
               aria-controls="advanced-fields"
             >
               <ChevronDown className={`size-4 transition-transform ${showAdvanced ? "rotate-180" : ""}`} aria-hidden />
-              More options
+              {s.moreOptions}
             </button>
             {showAdvanced && (
               <div id="advanced-fields" className="flex flex-col gap-4">
-                <Field label="Industry" htmlFor="industry" optional error={err("industry")}>
-                  <Input id="industry" {...register("industry")} placeholder="Urban mobility" />
+                <Field label={s.industry} htmlFor="industry" optional error={err("industry")}>
+                  <Input id="industry" {...register("industry")} placeholder={s.industryPlaceholder} />
                 </Field>
-                <Field label="Keywords" htmlFor="keywords" optional hint="Comma-separated" error={err("keywords")}>
-                  <Input {...describedBy("keywords", err("keywords"), "Comma-separated")} {...register("keywords")} placeholder="e-bike, commute, eco" />
+                <Field label={s.keywords} htmlFor="keywords" optional hint={s.keywordsHint} error={err("keywords")}>
+                  <Input {...describedBy("keywords", err("keywords"), s.keywordsHint)} {...register("keywords")} placeholder={s.keywordsPlaceholder} />
                 </Field>
-                <Field label="Call to action" htmlFor="callToAction" optional error={err("callToAction")}>
-                  <Input id="callToAction" {...register("callToAction")} placeholder="Book a free test ride" />
+                <Field label={s.cta} htmlFor="callToAction" optional error={err("callToAction")}>
+                  <Input id="callToAction" {...register("callToAction")} placeholder={s.ctaPlaceholder} />
                 </Field>
-                <Field label="Constraints" htmlFor="constraints" optional error={err("constraints")}>
-                  <Textarea id="constraints" {...register("constraints")} rows={2} placeholder="No price mentions. Avoid the word 'cheap'." />
+                <Field label={s.constraints} htmlFor="constraints" optional error={err("constraints")}>
+                  <Textarea id="constraints" {...register("constraints")} rows={2} placeholder={s.constraintsPlaceholder} />
                 </Field>
-                <Field label="Project" htmlFor="projectId" optional>
+                <Field label={s.project} htmlFor="projectId" optional>
                   <Select id="projectId" {...register("projectId")}>
-                    <option value="">None</option>
+                    <option value="">{t.common.none}</option>
                     {projects.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.title}
@@ -218,20 +203,19 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
 
           <div className="mt-1 flex flex-col gap-2 border-t border-border pt-4">
             <Button type="submit" size="lg" loading={pending} disabled={!configured || insufficient}>
-              <Sparkles /> {state.status === "success" ? "Regenerate" : "Generate campaign"}
+              <Sparkles /> {state.status === "success" ? s.regenerate : s.generate}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-xs text-subtle">
-              <Coins className="size-3.5" aria-hidden />
-              {cost !== null ? `${cost} credits` : "Credit cost unavailable"}
-              {remaining !== null && ` · ${remaining} left this month`}
-              {" · charged only on success"}
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs text-subtle">
+              <Coins className="size-3.5 shrink-0" aria-hidden />
+              <CostLine cost={cost} remaining={remaining} />
             </p>
-            {!configured && (
-              <p className="text-center text-xs text-warning">AI generation isn&apos;t configured on this server yet.</p>
-            )}
+            {!configured && <p className="text-center text-xs text-warning">{t.generation.notConfigured}</p>}
             {insufficient && (
               <p className="text-center text-xs text-warning">
-                Not enough credits this month. <Link href="/dashboard/usage" className="underline">View usage</Link>
+                {t.generation.insufficient}{" "}
+                <Link href="/dashboard/usage" className="underline">
+                  {t.generation.viewUsage}
+                </Link>
               </p>
             )}
           </div>
@@ -239,17 +223,21 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
       </Card>
 
       <div ref={resultRef} className="min-w-0 scroll-mt-6">
-        {state.status === "idle" && <ResultPlaceholder />}
-        {state.status === "pending" && <GenerationProgress startedAt={state.startedAt} onCancel={cancel} label="Generating your campaign" />}
+        {state.status === "idle" && (
+          <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-border-strong p-8 text-center">
+            <div className="grid size-12 place-items-center rounded-xl bg-accent-soft text-accent-text">
+              <Wand2 className="size-5" aria-hidden />
+            </div>
+            <h2 className="mt-4 font-semibold">{s.placeholderTitle}</h2>
+            <p className="mt-1.5 max-w-sm text-sm text-muted">{s.placeholderBody}</p>
+          </div>
+        )}
+        {state.status === "pending" && <GenerationProgress startedAt={state.startedAt} onCancel={cancel} label={s.generating} />}
         {state.status === "cancelled" && <CancelledNotice />}
         {state.status === "error" && <GenerationErrorPanel error={state.error} onRetry={retry} />}
         {state.status === "success" && (
           <div className="animate-fade-in">
-            <p className="mb-4 text-xs text-subtle" role="status">
-              {state.result.replayed
-                ? "This request was already completed — showing the saved result (no extra credits used)."
-                : `Saved to your library · ${state.result.units} credits used`}
-            </p>
+            <SuccessNote replayed={state.result.replayed} units={state.result.units} />
             <CampaignResult
               key={state.result.assetId}
               assetId={state.result.assetId}
@@ -267,17 +255,11 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
   );
 }
 
-function ResultPlaceholder() {
+export function SuccessNote({ replayed, units }: { replayed: boolean; units: number }) {
+  const { t, fmt } = useI18n();
   return (
-    <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-border-strong p-8 text-center">
-      <div className="grid size-12 place-items-center rounded-xl bg-accent-soft text-accent-text">
-        <Wand2 className="size-5" aria-hidden />
-      </div>
-      <h2 className="mt-4 font-semibold">Your campaign will appear here</h2>
-      <p className="mt-1.5 max-w-sm text-sm text-muted">
-        Fill in the brief and generate. You&apos;ll get a concept, headlines, primary text, CTAs, platform adaptations
-        and creative direction — all editable and saved automatically.
-      </p>
-    </div>
+    <p className="mb-4 text-xs text-subtle" role="status">
+      {replayed ? t.generation.replayed : fmt(t.generation.savedToLibrary, { n: units })}
+    </p>
   );
 }

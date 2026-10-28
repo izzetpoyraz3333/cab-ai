@@ -6,18 +6,19 @@ import { AlertTriangle, Ban, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/surfaces";
 import type { GenerationErrorState } from "@/hooks/use-generation";
+import { useI18n } from "@/i18n/client";
 
-const STAGES = ["Reading your brief", "Applying your brand voice", "Drafting variations", "Validating the result"];
-
-export function GenerationProgress({ startedAt, onCancel, label = "Generating" }: { startedAt: number; onCancel: () => void; label?: string }) {
+export function GenerationProgress({ startedAt, onCancel, label }: { startedAt: number; onCancel: () => void; label: string }) {
+  const { t } = useI18n();
   const [now, setNow] = useState(startedAt);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
   }, []);
   const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
   // Stages are a time-based hint, not real server progress — labelled as such for screen readers.
-  const stage = STAGES[Math.min(STAGES.length - 1, Math.floor(seconds / 4))];
+  const stages = t.generation.stages;
+  const stage = stages[Math.min(stages.length - 1, Math.floor(seconds / 4))];
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-accent/30 bg-surface p-6" role="status" aria-live="polite">
@@ -32,13 +33,13 @@ export function GenerationProgress({ startedAt, onCancel, label = "Generating" }
               {label}… <span className="text-subtle tabular-nums">{seconds}s</span>
             </p>
             <p className="text-xs text-muted">
-              <span className="sr-only">Estimated step: </span>
+              <span className="sr-only">{t.generation.estimatedStep}</span>
               {stage}
             </p>
           </div>
         </div>
         <Button variant="ghost" size="sm" onClick={onCancel}>
-          <Ban /> Cancel
+          <Ban /> {t.generation.cancel}
         </Button>
       </div>
       <div className="mt-6 space-y-3" aria-hidden>
@@ -54,27 +55,30 @@ export function GenerationProgress({ startedAt, onCancel, label = "Generating" }
   );
 }
 
+const NOT_RETRYABLE = ["quota_exceeded", "account_suspended", "ai_not_configured", "accounting_unavailable", "invalid_input", "feature_unavailable"];
+
 export function GenerationErrorPanel({ error, onRetry }: { error: GenerationErrorState; onRetry: () => void }) {
-  const retryable = !["quota_exceeded", "account_suspended", "ai_not_configured", "accounting_unavailable", "invalid_input", "feature_unavailable"].includes(
-    error.code,
-  );
+  const { t } = useI18n();
+  const messages = t.errors as Record<string, string>;
+  // The server sends an English fallback; the code picks the translated text.
+  const message = messages[error.code] ?? messages[error.message] ?? error.message;
+  const title =
+    error.code === "ai_not_configured" ? t.generation.notConnected : error.code === "quota_exceeded" ? t.generation.outOfCredits : t.generation.failed;
   return (
     <Alert tone={error.code === "quota_exceeded" ? "warning" : "danger"}>
       <AlertTriangle />
       <div className="flex-1">
-        <p className="font-medium">
-          {error.code === "ai_not_configured" ? "AI isn't connected yet" : error.code === "quota_exceeded" ? "Out of credits" : "Generation failed"}
-        </p>
-        <p className="mt-1 text-muted">{error.message}</p>
+        <p className="font-medium">{title}</p>
+        <p className="mt-1 text-muted">{message}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {retryable && (
+          {!NOT_RETRYABLE.includes(error.code) && (
             <Button size="sm" variant="secondary" onClick={onRetry}>
-              <RotateCcw /> Retry
+              <RotateCcw /> {t.common.retry}
             </Button>
           )}
           {error.code === "quota_exceeded" && (
             <Button asChild size="sm" variant="secondary">
-              <Link href="/dashboard/usage">View usage</Link>
+              <Link href="/dashboard/usage">{t.generation.viewUsage}</Link>
             </Button>
           )}
         </div>
@@ -84,16 +88,27 @@ export function GenerationErrorPanel({ error, onRetry }: { error: GenerationErro
 }
 
 export function CancelledNotice() {
+  const { t } = useI18n();
+  const [before, after] = t.generation.cancelled.split("{history}");
   return (
     <Alert tone="info">
       <Ban />
       <p>
-        Generation cancelled. If the server had already finished, the result is saved in your{" "}
+        {before}
         <Link href="/dashboard/history" className="text-accent-text hover:underline">
-          history
+          {t.generation.historyLink}
         </Link>
-        ; otherwise your credits are refunded automatically.
+        {after}
       </p>
     </Alert>
   );
+}
+
+/** "5 credits · 45 left this month · charged only on success" */
+export function CostLine({ cost, remaining, showPolicy = true }: { cost: number | null; remaining: number | null; showPolicy?: boolean }) {
+  const { t, fmt } = useI18n();
+  const parts = [cost !== null ? fmt(t.generation.costLine, { cost }) : t.generation.costUnavailable];
+  if (remaining !== null) parts.push(fmt(t.generation.leftThisMonth, { n: remaining }));
+  if (showPolicy) parts.push(t.generation.chargedOnSuccess);
+  return <>{parts.join(" · ")}</>;
 }

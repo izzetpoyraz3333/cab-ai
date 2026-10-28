@@ -6,12 +6,12 @@ type StatusPageProps = {
   code: string;
   title: string;
   description: string;
-  primary?: { label: string; href: string };
+  primary: { label: string; href: string };
   children?: React.ReactNode;
 };
 
 /** Full-page state for 404 / 403 / errors. */
-export function StatusPage({ code, title, description, primary = { label: "Back to home", href: "/" }, children }: StatusPageProps) {
+export function StatusPage({ code, title, description, primary, children }: StatusPageProps) {
   return (
     <main id="main" className="relative grid min-h-dvh place-items-center overflow-hidden px-4">
       <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_65%)]" />

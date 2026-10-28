@@ -1,18 +1,19 @@
 import { Skeleton } from "@/components/ui/surfaces";
+import { getT } from "@/i18n/server";
 import { displayNameFor, getSessionUser } from "@/lib/auth/session";
 import { getMyUsage } from "@/lib/data/usage";
 import { AccountMenu } from "./account-menu";
 
 /** Server component: streams the signed-in user's menu and credit meter into the shell. */
 export async function SidebarAccount({ inAdmin = false }: { inAdmin?: boolean }) {
-  const user = await getSessionUser();
+  const [user, { t }] = await Promise.all([getSessionUser(), getT()]);
   if (!user) return null;
   const usage = await getMyUsage().catch(() => null);
   return (
     <>
       {user.isSuspended && (
         <p role="status" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
-          Your account is suspended. AI generation is disabled.
+          {t.account.suspended}
         </p>
       )}
       <AccountMenu
@@ -20,7 +21,7 @@ export async function SidebarAccount({ inAdmin = false }: { inAdmin?: boolean })
         email={user.email}
         isAdmin={user.isAdmin}
         inAdmin={inAdmin}
-        usage={usage ? { used: usage.used, limit: usage.limit, planName: usage.planName } : null}
+        usage={usage ? { used: usage.used, limit: usage.limit, planId: usage.planId } : null}
       />
     </>
   );

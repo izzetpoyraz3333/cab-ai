@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { getActionT } from "@/i18n/server";
 import { requireAdmin } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
@@ -24,12 +25,13 @@ async function audit(actorId: string, action: string, targetType: string, target
 const userId = z.uuid();
 
 export async function setUserSuspended(targetId: string, suspended: boolean): Promise<MutationResult> {
+  const { t } = await getActionT();
   const actor = await requireAdmin();
-  if (!userId.safeParse(targetId).success) return { ok: false, error: "Invalid user." };
-  if (targetId === actor.id) return { ok: false, error: "You can't suspend your own account." };
+  if (!userId.safeParse(targetId).success) return { ok: false, error: t.actions.adminInvalid };
+  if (targetId === actor.id) return { ok: false, error: t.actions.adminSelf };
   const admin = createAdminClient();
   const { data, error } = await admin.from("profiles").update({ is_suspended: suspended }).eq("id", targetId).select("id").maybeSingle();
-  if (error || !data) return { ok: false, error: "Couldn't update the account." };
+  if (error || !data) return { ok: false, error: t.actions.adminUpdateFailed };
   await audit(actor.id, suspended ? "user.suspend" : "user.unsuspend", "user", targetId, {});
   refresh();
   return { ok: true, data: undefined };
@@ -38,12 +40,13 @@ export async function setUserSuspended(targetId: string, suspended: boolean): Pr
 const planId = z.string().regex(/^[a-z][a-z0-9_]{1,31}$/);
 
 export async function setUserPlan(targetId: string, nextPlan: string): Promise<MutationResult> {
+  const { t } = await getActionT();
   const actor = await requireAdmin();
-  if (!userId.safeParse(targetId).success || !planId.safeParse(nextPlan).success) return { ok: false, error: "Invalid input." };
+  if (!userId.safeParse(targetId).success || !planId.safeParse(nextPlan).success) return { ok: false, error: t.actions.adminInvalid };
   const admin = createAdminClient();
   const { data: before } = await admin.from("profiles").select("plan_id").eq("id", targetId).maybeSingle();
   const { data, error } = await admin.from("profiles").update({ plan_id: nextPlan }).eq("id", targetId).select("id").maybeSingle();
-  if (error || !data) return { ok: false, error: "Couldn't change the plan. Does that plan exist?" };
+  if (error || !data) return { ok: false, error: t.actions.adminPlanFailed };
   await audit(actor.id, "user.plan_change", "user", targetId, { from: before?.plan_id ?? null, to: nextPlan });
   refresh();
   return { ok: true, data: undefined };
@@ -56,13 +59,14 @@ const planUpdate = z.object({
 });
 
 export async function updatePlanLimits(id: string, input: z.input<typeof planUpdate>): Promise<MutationResult> {
+  const { t } = await getActionT();
   const actor = await requireAdmin();
   const parsed = planUpdate.safeParse(input);
-  if (!planId.safeParse(id).success || !parsed.success) return { ok: false, error: "Enter whole numbers within the allowed range." };
+  if (!planId.safeParse(id).success || !parsed.success) return { ok: false, error: t.actions.adminNumbers };
   const admin = createAdminClient();
   const { data: before } = await admin.from("plans").select("monthly_credits, max_brands, max_projects").eq("id", id).maybeSingle();
   const { data, error } = await admin.from("plans").update(parsed.data).eq("id", id).select("id").maybeSingle();
-  if (error || !data) return { ok: false, error: "Couldn't update the plan." };
+  if (error || !data) return { ok: false, error: t.actions.adminPlanUpdateFailed };
   await audit(actor.id, "plan.update", "plan", id, { before: before ?? null, after: parsed.data });
   refresh();
   return { ok: true, data: undefined };
@@ -74,13 +78,14 @@ const featureUpdate = z.object({
 });
 
 export async function updateFeature(id: string, input: z.input<typeof featureUpdate>): Promise<MutationResult> {
+  const { t } = await getActionT();
   const actor = await requireAdmin();
   const parsed = featureUpdate.safeParse(input);
-  if (!planId.safeParse(id).success || !parsed.success) return { ok: false, error: "Cost must be a whole number from 0 to 100." };
+  if (!planId.safeParse(id).success || !parsed.success) return { ok: false, error: t.actions.adminCost };
   const admin = createAdminClient();
   const { data: before } = await admin.from("ai_features").select("credit_cost, enabled").eq("id", id).maybeSingle();
   const { data, error } = await admin.from("ai_features").update(parsed.data).eq("id", id).select("id").maybeSingle();
-  if (error || !data) return { ok: false, error: "Couldn't update the feature." };
+  if (error || !data) return { ok: false, error: t.actions.adminFeatureFailed };
   await audit(actor.id, "feature.update", "feature", id, { before: before ?? null, after: parsed.data });
   refresh();
   return { ok: true, data: undefined };

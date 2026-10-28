@@ -5,11 +5,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input, Select } from "@/components/ui/form-controls";
 import { Spinner } from "@/components/ui/feedback";
+import { useI18n } from "@/i18n/client";
 
 type SelectFilter = { name: string; label: string; options: { value: string; label: string }[] };
 
 /** URL-driven search + filters; the server component re-renders with new searchParams. */
-export function FilterBar({ placeholder = "Search…", selects = [] }: { placeholder?: string; selects?: SelectFilter[] }) {
+export function FilterBar({ placeholder, selects = [] }: { placeholder: string; selects?: SelectFilter[] }) {
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -38,15 +40,7 @@ export function FilterBar({ placeholder = "Search…", selects = [] }: { placeho
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center" role="search">
       <div className="relative flex-1">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => onSearch(e.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          className="pl-9"
-          maxLength={100}
-        />
+        <Input type="search" value={query} onChange={(e) => onSearch(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="pl-9" maxLength={100} />
       </div>
       {selects.map((s) => (
         <div key={s.name} className="sm:w-48">
@@ -59,7 +53,7 @@ export function FilterBar({ placeholder = "Search…", selects = [] }: { placeho
           </Select>
         </div>
       ))}
-      {pending && <Spinner label="Updating results" />}
+      {pending && <Spinner label={t.common.updating} />}
     </div>
   );
 }

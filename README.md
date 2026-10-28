@@ -19,6 +19,7 @@ Radix primitives · Supabase (Auth, Postgres, RLS) · Google Gemini · Zod · Vi
 | Credits | Server-authoritative monthly credits with reservation, refunds, idempotency and rate limits in Postgres. |
 | Admin | Live metrics, users (plan change, suspension), plans & feature costs, provider health, audit log. |
 | Billing | Demo state only. No payment provider is connected and no card data is collected. |
+| Languages | Full interface in **English and Turkish** (switcher in header, sidebar and settings; auto-detected from the browser; `/tr` and `/en` links). Curated prompt templates in both languages. |
 
 ## Getting started
 

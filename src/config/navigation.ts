@@ -19,67 +19,72 @@ import {
   Wand2,
   type LucideIcon,
 } from "lucide-react";
+import type { Dictionary } from "@/i18n";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon; exact?: boolean };
-export type NavGroup = { label: string; items: NavItem[] };
+/** Labels are dictionary keys under `nav`, so navigation is translated in one place. */
+type NavKey = Exclude<keyof Dictionary["nav"], "groups" | "marketing">;
+type GroupKey = keyof Dictionary["nav"]["groups"];
+
+export type NavItem = { key: NavKey; href: string; icon: LucideIcon; exact?: boolean };
+export type NavGroup = { key: GroupKey; items: NavItem[] };
 
 export const appNavigation: NavGroup[] = [
   {
-    label: "Workspace",
+    key: "workspace",
     items: [
-      { label: "Overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
-      { label: "Assistant", href: "/dashboard/assistant", icon: Bot },
+      { key: "overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
+      { key: "assistant", href: "/dashboard/assistant", icon: Bot },
     ],
   },
   {
-    label: "Create",
+    key: "create",
     items: [
-      { label: "Campaign Studio", href: "/dashboard/create", icon: Sparkles },
-      { label: "Visual Lab", href: "/dashboard/visual-lab", icon: Wand2 },
-      { label: "Prompt Library", href: "/dashboard/prompts", icon: ScrollText },
+      { key: "campaignStudio", href: "/dashboard/create", icon: Sparkles },
+      { key: "visualLab", href: "/dashboard/visual-lab", icon: Wand2 },
+      { key: "promptLibrary", href: "/dashboard/prompts", icon: ScrollText },
     ],
   },
   {
-    label: "Organize",
+    key: "organize",
     items: [
-      { label: "Campaigns", href: "/dashboard/campaigns", icon: Megaphone },
-      { label: "Projects", href: "/dashboard/projects", icon: FolderKanban },
-      { label: "Brands", href: "/dashboard/brand", icon: Palette },
-      { label: "Library", href: "/dashboard/library", icon: Library },
-      { label: "Favorites", href: "/dashboard/favorites", icon: Star },
-      { label: "History", href: "/dashboard/history", icon: History },
+      { key: "campaigns", href: "/dashboard/campaigns", icon: Megaphone },
+      { key: "projects", href: "/dashboard/projects", icon: FolderKanban },
+      { key: "brands", href: "/dashboard/brand", icon: Palette },
+      { key: "library", href: "/dashboard/library", icon: Library },
+      { key: "favorites", href: "/dashboard/favorites", icon: Star },
+      { key: "history", href: "/dashboard/history", icon: History },
     ],
   },
   {
-    label: "Account",
+    key: "account",
     items: [
-      { label: "Usage", href: "/dashboard/usage", icon: Gauge },
-      { label: "Billing", href: "/dashboard/billing", icon: CreditCard },
-      { label: "Settings", href: "/dashboard/settings", icon: Settings },
+      { key: "usage", href: "/dashboard/usage", icon: Gauge },
+      { key: "billing", href: "/dashboard/billing", icon: CreditCard },
+      { key: "settings", href: "/dashboard/settings", icon: Settings },
     ],
   },
 ];
 
 export const adminNavigation: NavGroup[] = [
   {
-    label: "Administration",
+    key: "administration",
     items: [
-      { label: "Overview", href: "/admin", icon: Shield, exact: true },
-      { label: "Users", href: "/admin/users", icon: Users },
-      { label: "Usage", href: "/admin/usage", icon: BarChart3 },
-      { label: "Projects", href: "/admin/projects", icon: FolderKanban },
-      { label: "AI providers", href: "/admin/ai-providers", icon: Bot },
-      { label: "Plans & costs", href: "/admin/plans", icon: CreditCard },
-      { label: "System & audit", href: "/admin/system", icon: Building2 },
+      { key: "overview", href: "/admin", icon: Shield, exact: true },
+      { key: "users", href: "/admin/users", icon: Users },
+      { key: "usage", href: "/admin/usage", icon: BarChart3 },
+      { key: "projects", href: "/admin/projects", icon: FolderKanban },
+      { key: "aiProviders", href: "/admin/ai-providers", icon: Bot },
+      { key: "plansCosts", href: "/admin/plans", icon: CreditCard },
+      { key: "systemAudit", href: "/admin/system", icon: Building2 },
     ],
   },
 ];
 
 export const marketingNavigation = [
-  { label: "Product", href: "/#product" },
-  { label: "Features", href: "/features" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "About", href: "/about" },
+  { key: "product", href: "/#product" },
+  { key: "features", href: "/features" },
+  { key: "pricing", href: "/pricing" },
+  { key: "about", href: "/about" },
 ] as const;
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "exact">) {

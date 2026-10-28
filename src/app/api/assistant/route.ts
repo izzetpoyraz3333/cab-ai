@@ -1,5 +1,6 @@
 import { runAssistant } from "@/lib/ai/assistant";
 import { GenerationError } from "@/lib/ai/errors";
+import { getActionLocale } from "@/i18n/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { handleRoute, jsonOk, readJson, validationError } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
@@ -15,13 +16,14 @@ export const POST = handleRoute(async (request) => {
   if (!parsed.success) throw validationError(parsed.error);
   const { question } = parsed.data;
   const supabase = await createClient();
+  const replyLanguage = (await getActionLocale()) === "tr" ? "Turkish" : "English";
 
   const outcome = await runGeneration({
     userId: user.id,
     feature: "assistant",
     idempotencyKey: parseIdempotencyKey(request.headers.get("idempotency-key")),
     inputMetadata: { question_length: question.length },
-    generate: (provider) => runAssistant(provider, question, { supabase, userId: user.id, signal: request.signal }),
+    generate: (provider) => runAssistant(provider, question, { supabase, userId: user.id, signal: request.signal, replyLanguage }),
     // Replies are saved as assistant notes, which doubles as the conversation history.
     toAsset: (answer) => ({
       assetType: "assistant_note",

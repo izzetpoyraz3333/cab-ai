@@ -1,39 +1,40 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { siteConfig } from "@/config/site";
+import { getT } from "@/i18n/server";
 
-const columns = [
-  {
-    title: "Product",
-    links: [
-      { label: "Features", href: "/features" },
-      { label: "Pricing", href: "/pricing" },
-      { label: "Start creating", href: "/register" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "About", href: "/about" },
-      { label: "Contact", href: "/contact" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy", href: "/privacy" },
-      { label: "Terms", href: "/terms" },
-    ],
-  },
-];
-
-export function SiteFooter() {
+export async function SiteFooter() {
+  const { t } = await getT();
+  const f = t.marketing.footer;
+  const columns = [
+    {
+      title: f.product,
+      links: [
+        { label: f.features, href: "/features" },
+        { label: f.pricing, href: "/pricing" },
+        { label: f.startCreating, href: "/register" },
+      ],
+    },
+    {
+      title: f.company,
+      links: [
+        { label: f.about, href: "/about" },
+        { label: f.contact, href: "/contact" },
+      ],
+    },
+    {
+      title: f.legal,
+      links: [
+        { label: f.privacy, href: "/privacy" },
+        { label: f.terms, href: "/terms" },
+      ],
+    },
+  ];
   return (
     <footer className="border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.5fr_repeat(3,1fr)]">
         <div className="max-w-xs">
           <Logo />
-          <p className="mt-4 text-sm text-muted">{siteConfig.tagline}</p>
+          <p className="mt-4 text-sm text-muted">{f.tagline}</p>
         </div>
         {columns.map((col) => (
           <div key={col.title}>
@@ -51,9 +52,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-border">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-xs text-subtle sm:px-6">
-          © 2026 {siteConfig.name}. A portfolio project — not affiliated with any AI provider.
-        </p>
+        <p className="mx-auto max-w-6xl px-4 py-6 text-xs text-subtle sm:px-6">{f.copyright}</p>
       </div>
     </footer>
   );

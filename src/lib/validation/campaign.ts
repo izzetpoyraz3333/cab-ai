@@ -8,7 +8,7 @@ const optionalText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max, `Keep this under ${max} characters.`)
+    .max(max, `v.max:${max}`)
     .optional()
     .transform((v) => (v ? v : undefined));
 
@@ -19,15 +19,15 @@ const optionalId = z
 
 /** Campaign Studio brief. Shared by the client form and the API route. */
 export const campaignInputSchema = z.object({
-  name: z.string().trim().min(2, "Give the campaign a name.").max(120),
+  name: z.string().trim().min(2, "v.campaignName").max(120, "v.max:120"),
   brandId: optionalId,
   projectId: optionalId,
-  objective: z.enum(objectiveValues, { error: "Choose an objective." }),
-  platform: z.enum(platformValues, { error: "Choose a platform." }),
-  audience: z.string().trim().min(3, "Describe who this is for.").max(600),
+  objective: z.enum(objectiveValues, { error: "v.objective" }),
+  platform: z.enum(platformValues, { error: "v.platform" }),
+  audience: z.string().trim().min(3, "v.audience").max(600, "v.max:600"),
   industry: optionalText(80),
-  product: z.string().trim().min(2, "What are you promoting?").max(600),
-  message: z.string().trim().min(3, "What's the one thing people should take away?").max(600),
+  product: z.string().trim().min(2, "v.product").max(600, "v.max:600"),
+  message: z.string().trim().min(3, "v.message").max(600, "v.max:600"),
   language: z.enum(languages).default("English"),
   tone: z.enum(tones).default("Professional"),
   keywords: optionalText(300),

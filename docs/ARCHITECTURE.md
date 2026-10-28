@@ -74,3 +74,24 @@ names destinations from an enum; the server maps them to URLs. See `lib/ai/assis
 
 `requireAdmin()` (server-verified role in `user_roles`) is called inside every admin data function
 and action *before* the service-role client is created. Admin views show metadata only.
+
+## Internationalisation (English / Turkish)
+
+- All pages live under `src/app/[locale]/` and are prerendered once per language (`generateStaticParams`).
+- URLs carry no language prefix. `src/proxy.ts` picks the language — a `/tr/...` or `/en/...` prefix
+  (sets the `vyra_locale` cookie, then redirects to the clean URL), else the cookie, else
+  `Accept-Language` — and rewrites the request to `/{locale}/...` internally. API routes and
+  `/auth/callback` are not rewritten.
+- Strings live in `src/i18n/dictionaries/en.ts` (source of truth) and `tr.ts`, which must match its
+  shape (`Dictionary` type + `tests/unit/i18n.test.ts` checks keys, placeholders and coverage).
+- Server Components: `const { t, locale } = await getT()` (uses `next/root-params`).
+  Client Components: `const { t, fmt, tv, locale } = useI18n()`.
+  Server Actions / Route Handlers: `getActionT()` (reads the cookie).
+- Zod schemas emit keys such as `"v.emailInvalid"` / `"v.max:120"`; `<Field>` translates them.
+- API errors are codes; the client shows `t.errors[code]`.
+- Option *values* (tones, styles, objectives) stay English because they are sent to the AI; only
+  their labels are translated (`t.options.*`).
+- Signed-in users' choice is also saved to `profiles.locale`; sign-up stores it via auth metadata.
+- The assistant replies in the interface language; Campaign Studio defaults its output language to it.
+- Not localised: Supabase Auth emails (configure templates in the Supabase dashboard) and plan/feature
+  names stored in the database (the UI maps known ids to translated names).

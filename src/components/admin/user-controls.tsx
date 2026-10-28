@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/form-controls";
+import { useI18n } from "@/i18n/client";
 import { setUserPlan, setUserSuspended } from "@/lib/actions/admin";
 
 export function UserControls({
@@ -20,6 +21,8 @@ export function UserControls({
   plans: { id: string; name: string }[];
   isSelf: boolean;
 }) {
+  const { t } = useI18n();
+  const a = t.admin;
   const [plan, setPlan] = useState(planId);
   const [pending, startTransition] = useTransition();
 
@@ -31,7 +34,7 @@ export function UserControls({
       if (!result.ok) {
         setPlan(previous);
         toast.error(result.error);
-      } else toast.success("Plan updated");
+      } else toast.success(a.planUpdated);
     });
   }
 
@@ -39,7 +42,7 @@ export function UserControls({
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-48">
         <label htmlFor="user-plan" className="mb-1.5 block text-[13px] font-medium">
-          Plan
+          {a.plan}
         </label>
         <Select id="user-plan" value={plan} onChange={(e) => changePlan(e.target.value)} disabled={pending}>
           {plans.map((p) => (
@@ -51,14 +54,10 @@ export function UserControls({
       </div>
       {!isSelf && (
         <ConfirmDialog
-          trigger={<Button variant={suspended ? "secondary" : "danger"}>{suspended ? "Lift suspension" : "Suspend account"}</Button>}
-          title={suspended ? "Lift this suspension?" : "Suspend this account?"}
-          description={
-            suspended
-              ? "The user will be able to generate content again."
-              : "The user keeps access to their content but can't run AI generations until the suspension is lifted."
-          }
-          confirmLabel={suspended ? "Lift suspension" : "Suspend"}
+          trigger={<Button variant={suspended ? "secondary" : "danger"}>{suspended ? a.liftSuspension : a.suspendAccount}</Button>}
+          title={suspended ? a.liftTitle : a.suspendTitle}
+          description={suspended ? a.liftBody : a.suspendBody}
+          confirmLabel={suspended ? a.liftSuspension : a.suspend}
           destructive={!suspended}
           onConfirm={async () => {
             const result = await setUserSuspended(userId, !suspended);
@@ -66,7 +65,7 @@ export function UserControls({
               toast.error(result.error);
               return false;
             }
-            toast.success(suspended ? "Suspension lifted" : "Account suspended");
+            toast.success(suspended ? a.lifted : a.suspendedToast);
           }}
         />
       )}

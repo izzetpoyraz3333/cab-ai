@@ -5,6 +5,7 @@ import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/for
 import { Card } from "@/components/ui/surfaces";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { languages } from "@/config/options";
+import { useI18n } from "@/i18n/client";
 import { saveBrand } from "@/lib/actions/workspace";
 import { idleState } from "@/lib/actions/types";
 import type { BrandRow } from "@/lib/supabase/database.types";
@@ -12,6 +13,8 @@ import type { BrandRow } from "@/lib/supabase/database.types";
 type BrandFormProps = { brand?: BrandRow };
 
 export function BrandForm({ brand }: BrandFormProps) {
+  const { t } = useI18n();
+  const b = t.brands.form;
   const [state, action] = useActionState(saveBrand, idleState);
   const errors = state.fieldErrors ?? {};
   // Prefer echoed values (after an error) over the stored record.
@@ -35,54 +38,43 @@ export function BrandForm({ brand }: BrandFormProps) {
       <FormMessage state={state} />
 
       <Card className="space-y-4 p-5 sm:p-6">
-        <h2 className="text-[15px] font-semibold">Identity</h2>
+        <h2 className="text-[15px] font-semibold">{b.identity}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {text("name", "Brand name", brand?.name, { max: 80, placeholder: "Northwind Cycles" })}
-          {text("industry", "Industry", brand?.industry, { optional: true, max: 80, placeholder: "Urban mobility" })}
+          {text("name", b.name, brand?.name, { max: 80, placeholder: b.namePlaceholder })}
+          {text("industry", b.industry, brand?.industry, { optional: true, max: 80, placeholder: b.industryPlaceholder })}
         </div>
-        {text("description", "What the business does", brand?.description, { optional: true, rows: 3, max: 2000 })}
-        {text("products", "Products and services", brand?.products, { optional: true, rows: 3, max: 2000 })}
-        {text("websiteUrl", "Website", brand?.website_url, {
-          optional: true,
-          max: 300,
-          placeholder: "https://",
-          hint: "Stored for reference only — VYRA does not visit or crawl it.",
-        })}
+        {text("description", b.description, brand?.description, { optional: true, rows: 3, max: 2000 })}
+        {text("products", b.products, brand?.products, { optional: true, rows: 3, max: 2000 })}
+        {text("websiteUrl", b.website, brand?.website_url, { optional: true, max: 300, placeholder: "https://", hint: b.websiteHint })}
       </Card>
 
       <Card className="space-y-4 p-5 sm:p-6">
-        <h2 className="text-[15px] font-semibold">Voice & audience</h2>
-        {text("targetAudience", "Target audience", brand?.target_audience, { optional: true, rows: 2, max: 1000 })}
+        <h2 className="text-[15px] font-semibold">{b.voice}</h2>
+        {text("targetAudience", b.audience, brand?.target_audience, { optional: true, rows: 2, max: 1000 })}
         <div className="grid gap-4 sm:grid-cols-2">
-          {text("toneOfVoice", "Tone of voice", brand?.tone_of_voice, { optional: true, max: 200, placeholder: "Confident, warm, never salesy" })}
-          <Field label="Preferred language" htmlFor="preferredLanguage">
+          {text("toneOfVoice", b.tone, brand?.tone_of_voice, { optional: true, max: 200, placeholder: b.tonePlaceholder })}
+          <Field label={b.language} htmlFor="preferredLanguage">
             <Select id="preferredLanguage" name="preferredLanguage" defaultValue={v("preferredLanguage", brand?.preferred_language ?? "English")}>
               {languages.map((l) => (
-                <option key={l}>{l}</option>
+                <option key={l} value={l}>
+                  {t.options.languages[l]}
+                </option>
               ))}
             </Select>
           </Field>
         </div>
-        {text("brandPersonality", "Brand personality", brand?.brand_personality, { optional: true, rows: 2, max: 500 })}
+        {text("brandPersonality", b.personality, brand?.brand_personality, { optional: true, rows: 2, max: 500 })}
         <div className="grid gap-4 sm:grid-cols-2">
-          {text("preferredPhrases", "Phrases to use", brand?.preferred_phrases.join("\n"), {
-            optional: true,
-            rows: 4,
-            hint: "One per line or comma-separated.",
-          })}
-          {text("forbiddenPhrases", "Phrases to never use", brand?.forbidden_phrases.join("\n"), {
-            optional: true,
-            rows: 4,
-            hint: "VYRA instructs the AI to avoid these.",
-          })}
+          {text("preferredPhrases", b.preferred, brand?.preferred_phrases.join("\n"), { optional: true, rows: 4, hint: b.listHint })}
+          {text("forbiddenPhrases", b.forbidden, brand?.forbidden_phrases.join("\n"), { optional: true, rows: 4, hint: b.forbiddenHint })}
         </div>
       </Card>
 
       <Card className="space-y-4 p-5 sm:p-6">
-        <h2 className="text-[15px] font-semibold">Visual identity</h2>
-        <Field label="Brand colours" htmlFor="brandColors" optional error={errors.brandColors} hint="Hex values, e.g. #8B5CF6, #0EA5E9">
+        <h2 className="text-[15px] font-semibold">{b.visual}</h2>
+        <Field label={b.colors} htmlFor="brandColors" optional error={errors.brandColors} hint={b.colorsHint}>
           <Input
-            {...describedBy("brandColors", errors.brandColors, "Hex values")}
+            {...describedBy("brandColors", errors.brandColors, b.colorsHint)}
             name="brandColors"
             value={colors}
             onChange={(e) => setColors(e.target.value)}
@@ -91,17 +83,17 @@ export function BrandForm({ brand }: BrandFormProps) {
           />
         </Field>
         {swatches.length > 0 && (
-          <div className="flex gap-2" aria-label="Colour preview">
+          <div className="flex gap-2" aria-label={b.colorPreview}>
             {swatches.slice(0, 8).map((c, i) => (
               <span key={`${c}-${i}`} className="size-8 rounded-lg ring-1 ring-border-strong" style={{ background: c }} title={c} />
             ))}
           </div>
         )}
-        {text("typography", "Typography", brand?.typography, { optional: true, max: 200, placeholder: "Geometric sans for headings, humanist for body" })}
+        {text("typography", b.typography, brand?.typography, { optional: true, max: 200, placeholder: b.typographyPlaceholder })}
       </Card>
 
       <div className="flex justify-end">
-        <SubmitButton>{brand ? "Save changes" : "Create brand"}</SubmitButton>
+        <SubmitButton>{brand ? b.save : b.create}</SubmitButton>
       </div>
     </form>
   );
