@@ -6,11 +6,24 @@
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-type Table<Row, Required extends keyof Row, Optional extends keyof Row = Exclude<keyof Row, Required>> = {
+type Relationship<Table extends string, Column extends string, Referenced extends string> = {
+  foreignKeyName: `${Table}_${Column}_fkey`;
+  columns: [Column];
+  isOneToOne: false;
+  referencedRelation: Referenced;
+  referencedColumns: ["id"];
+};
+
+type Table<
+  Row,
+  Required extends keyof Row,
+  Rels extends Relationship<string, string, string>[] = [],
+  Optional extends keyof Row = Exclude<keyof Row, Required>,
+> = {
   Row: Row;
   Insert: Pick<Row, Required> & Partial<Pick<Row, Optional>>;
   Update: Partial<Row>;
-  Relationships: [];
+  Relationships: Rels;
 };
 
 export type PlanRow = {
@@ -179,18 +192,31 @@ export type Database = {
     Tables: {
       plans: Table<PlanRow, "id" | "name" | "monthly_credits" | "max_brands" | "max_projects">;
       ai_features: Table<AIFeatureRow, "id" | "name" | "credit_cost">;
-      profiles: Table<ProfileRow, "id">;
+      profiles: Table<ProfileRow, "id", [Relationship<"profiles", "plan_id", "plans">]>;
       user_roles: Table<UserRoleRow, "user_id" | "role">;
       brands: Table<BrandRow, "name">;
-      projects: Table<ProjectRow, "title">;
-      campaigns: Table<CampaignRow, "title" | "objective" | "platform" | "input_data">;
-      generated_assets: Table<GeneratedAssetRow, "asset_type" | "title" | "content">;
+      projects: Table<ProjectRow, "title", [Relationship<"projects", "brand_id", "brands">]>;
+      campaigns: Table<
+        CampaignRow,
+        "title" | "objective" | "platform" | "input_data",
+        [Relationship<"campaigns", "project_id", "projects">, Relationship<"campaigns", "brand_id", "brands">]
+      >;
+      generated_assets: Table<
+        GeneratedAssetRow,
+        "asset_type" | "title" | "content",
+        [
+          Relationship<"generated_assets", "project_id", "projects">,
+          Relationship<"generated_assets", "brand_id", "brands">,
+          Relationship<"generated_assets", "campaign_id", "campaigns">,
+        ]
+      >;
       prompt_templates: Table<PromptTemplateRow, "title" | "category" | "template">;
       contact_messages: Table<ContactMessageRow, "name" | "email" | "message">;
       admin_audit_logs: Table<AdminAuditLogRow, "action" | "target_type">;
       generation_jobs: Table<
         GenerationJobRow,
-        "user_id" | "feature" | "provider" | "model" | "idempotency_key" | "usage_units"
+        "user_id" | "feature" | "provider" | "model" | "idempotency_key" | "usage_units",
+        [Relationship<"generation_jobs", "output_asset_id", "generated_assets">]
       >;
       usage_ledger: Table<UsageLedgerRow, "user_id" | "event_type" | "units" | "period" | "idempotency_key">;
     };
