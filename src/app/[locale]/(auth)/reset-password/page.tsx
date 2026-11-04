@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AlertCircle } from "lucide-react";
 import { ResetPasswordForm } from "@/components/auth/auth-forms";
+import { ResetWithCodeForm } from "@/components/auth/code-forms";
+import { emailSchema } from "@/lib/validation/auth";
 import { AuthConfigNotice, AuthHeading } from "@/components/auth/auth-shell";
 import { Alert, Skeleton } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
@@ -27,7 +29,10 @@ export default async function ResetPasswordPage(props: PageProps<"/[locale]/rese
 
 async function ResetBody({ searchParams }: Pick<PageProps<"/[locale]/reset-password">, "searchParams">) {
   // The emailed link carries a single-use token; it is checked (and consumed) on submit.
-  const [{ token }, { t }] = await Promise.all([searchParams, getT()]);
+  const [{ token, email }, { t }] = await Promise.all([searchParams, getT()]);
+  // After "forgot password" the user arrives here with their address and types the emailed code.
+  const codeEmail = typeof token !== "string" ? emailSchema.safeParse(email) : null;
+  if (codeEmail?.success) return <ResetWithCodeForm email={codeEmail.data} />;
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{20,200}$/.test(token)) {
     return (
       <Alert tone="danger">

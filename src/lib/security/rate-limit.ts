@@ -15,8 +15,26 @@ export const LIMITS = {
   resetPerEmail: { limit: 3, windowSeconds: 60 * 60 },
   resetPerIp: { limit: 10, windowSeconds: 60 * 60 },
   verifyEmailResend: { limit: 3, windowSeconds: 60 * 60 },
+  // Six-digit email codes: guesses per address (each code also dies after 5 wrong tries) and sends per user.
+  emailCodePerEmail: { limit: 10, windowSeconds: 15 * 60 },
+  emailCodeSendPerUser: { limit: 5, windowSeconds: 15 * 60 },
+  codePerIp: { limit: 30, windowSeconds: 15 * 60 },
   mfaPerUser: { limit: 6, windowSeconds: 15 * 60 },
   contactPerIp: { limit: 5, windowSeconds: 60 * 60 },
+  // Community
+  commentPerUser: { limit: 20, windowSeconds: 10 * 60 },
+  likePerUser: { limit: 150, windowSeconds: 10 * 60 },
+  followPerUser: { limit: 60, windowSeconds: 10 * 60 },
+  publishPerUser: { limit: 15, windowSeconds: 60 * 60 },
+  reportPerUser: { limit: 10, windowSeconds: 60 * 60 },
+  // Account
+  exportPerUser: { limit: 5, windowSeconds: 60 * 60 },
+  deleteAccountPerUser: { limit: 5, windowSeconds: 60 * 60 },
+  uploadPerUser: { limit: 30, windowSeconds: 60 * 60 },
+  brandImportPerUser: { limit: 20, windowSeconds: 60 * 60 },
+  // Public live demo on the home page: per visitor IP, and one shared daily budget.
+  demoPerIp: { limit: 3, windowSeconds: 24 * 60 * 60 },
+  demoGlobal: { limit: 40, windowSeconds: 24 * 60 * 60 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

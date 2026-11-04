@@ -37,7 +37,7 @@ export async function getBrand(id: string) {
 export async function getPickerOptions() {
   return withUser(async (tx, user) => {
     const [brands, projects] = await Promise.all([
-      many<{ id: string; name: string }>(tx, "select id, name from public.brands where user_id = $1 order by name limit 100", [user.id]),
+      many<{ id: string; name: string; brand_colors: string[] }>(tx, "select id, name, brand_colors from public.brands where user_id = $1 order by name limit 100", [user.id]),
       many<{ id: string; title: string }>(
         tx,
         "select id, title from public.projects where user_id = $1 and status = 'active' order by updated_at desc limit 100",
@@ -82,7 +82,7 @@ export async function getProject(id: string) {
   return withUser((tx, user) =>
     one<ProjectRow & { brands: { id: string; name: string } | null }>(
       tx,
-      `select p.*, case when b.id is null then null else json_build_object('id', b.id, 'name', b.name) end as brands
+      `select p.*, case when b.id is null then null else json_build_object('id', b.id, 'name', b.name, 'brand_colors', b.brand_colors) end as brands
          from public.projects p left join public.brands b on b.id = p.brand_id
         where p.id = $1 and p.user_id = $2`,
       [id, user.id],
@@ -122,7 +122,7 @@ export async function listCampaigns(params: { page?: string }) {
 export async function getCampaign(id: string) {
   if (!isUuid(id)) return null;
   return withUser(async (tx, user) => {
-    const campaign = await one<CampaignRow & { brands: { id: string; name: string } | null; projects: { id: string; title: string } | null }>(
+    const campaign = await one<CampaignRow & { brands: { id: string; name: string; brand_colors: string[] } | null; projects: { id: string; title: string } | null }>(
       tx,
       `select c.*,
               case when b.id is null then null else json_build_object('id', b.id, 'name', b.name) end as brands,
@@ -146,7 +146,7 @@ export async function getCampaign(id: string) {
 
 // ---------------------------------------------------------------- assets
 
-const ASSET_TYPES: AssetType[] = ["campaign", "visual_prompt", "assistant_note", "text"];
+const ASSET_TYPES: AssetType[] = ["campaign", "visual_prompt", "assistant_note", "text", "scene_3d", "brand_check"];
 const SORTS: Record<string, string> = { newest: "a.created_at desc", oldest: "a.created_at asc", title: "a.title asc" };
 
 export type AssetListParams = { q?: string; type?: string; project?: string; favorites?: boolean; sort?: string; page?: string };
@@ -228,8 +228,9 @@ export async function getAsset(id: string) {
 
 export async function listPromptTemplates(params: { q?: string; category?: string; language?: string; mine?: boolean }) {
   return withUser((tx, user) => {
-    const conds = ["true"];
-    const args: unknown[] = [];
+    // Workspace view: curated + your own. Other people's public templates live in /community.
+    const args: unknown[] = [user.id];
+    const conds = ["(visibility = 'system' or user_id = $1)"];
     const q = sanitizeSearch(params.q);
     if (q) {
       args.push(like(q));
@@ -243,15 +244,13 @@ export async function listPromptTemplates(params: { q?: string; category?: strin
       args.push(params.language);
       conds.push(`language = $${args.length}`);
     }
-    if (params.mine) {
-      args.push(user.id);
-      conds.push(`user_id = $${args.length}`);
-    }
+    if (params.mine) conds.push("user_id = $1");
     return many<PromptTemplateRow>(
       tx,
-      `select id, user_id, title, description, category, template, variables, language, tags, visibility, created_at, updated_at
+      `select id, user_id, title, description, category, template, variables, language, tags, visibility,
+              like_count, fork_count, comment_count, source_template_id, published_at, hidden_at, created_at, updated_at
          from public.prompt_templates where ${conds.join(" and ")}
-        order by visibility asc, created_at desc limit 200`,
+        order by (visibility = 'system'), like_count desc, created_at desc limit 200`,
       args,
     );
   });
@@ -300,12 +299,49 @@ export async function getOverview() {
 
 export async function getProfile() {
   return withUser((tx, user) =>
-    one<{ id: string; email: string | null; display_name: string | null; locale: "en" | "tr"; plan_id: string; created_at: string }>(
+    one<{
+      id: string;
+      email: string | null;
+      display_name: string | null;
+      username: string;
+      bio: string | null;
+      avatar_file: string | null;
+      locale: "en" | "tr";
+      plan_id: string;
+      created_at: string;
+    }>(
       tx,
-      "select id, email, display_name, locale, plan_id, created_at from public.profiles where id = $1",
+      "select id, email, display_name, username, bio, avatar_file, locale, plan_id, created_at from public.profiles where id = $1",
       [user.id],
     ),
   );
 }
 
 export type { Json };
+
+// ---------------------------------------------------------------- setup checklist
+
+export type SetupStep = "brand" | "campaign" | "scene" | "share" | "avatar" | "twoFactor";
+
+/** Which getting-started steps the user has done, derived from their own data. */
+export async function getSetupProgress(): Promise<Record<SetupStep, boolean>> {
+  return withUser(async (tx, user) => {
+    const row = await one<{ brand: boolean; campaign: boolean; scene: boolean; share: boolean; avatar: boolean }>(
+      tx,
+      `select exists (select 1 from public.brands where user_id = $1) as brand,
+              exists (select 1 from public.generated_assets where user_id = $1 and asset_type = 'campaign') as campaign,
+              exists (select 1 from public.generated_assets where user_id = $1 and asset_type = 'scene_3d') as scene,
+              exists (select 1 from public.community_posts where user_id = $1) as share,
+              exists (select 1 from public.profiles where id = $1 and (avatar_file is not null or avatar_url is not null)) as avatar`,
+      [user.id],
+    );
+    return {
+      brand: Boolean(row?.brand),
+      campaign: Boolean(row?.campaign),
+      scene: Boolean(row?.scene),
+      share: Boolean(row?.share),
+      avatar: Boolean(row?.avatar),
+      twoFactor: user.mfaEnrolled,
+    };
+  });
+}

@@ -78,3 +78,14 @@ describe("auth.hit_rate_limit", () => {
     expect((await db.query<{ ok: boolean }>(`select auth.hit_rate_limit('login:d', 1, 60) as ok`)).rows[0].ok).toBe(true);
   });
 });
+
+describe("embedded driver row counts", () => {
+  it("counts SELECT rows, RETURNING rows and affected rows correctly", async () => {
+    const { pgliteResult } = await import("@/lib/db");
+    expect(pgliteResult(await db.query("select 1 as x union all select 2")).rowCount).toBe(2);
+    expect(pgliteResult(await db.query("select 1 where false")).rowCount).toBe(0);
+    const user = await createUser(db, "rowcount@example.com");
+    expect(pgliteResult(await db.query("update auth.users set last_sign_in_at = now() where id = $1", [user])).rowCount).toBe(1);
+    expect(pgliteResult(await db.query("update auth.users set last_sign_in_at = now() where id = $1 returning id", [user])).rowCount).toBe(1);
+  });
+});

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, Check, FolderKanban, Palette, ScrollText, Sparkles, Wand2 } from "lucide-react";
 import { assetTypeIcons } from "@/components/dashboard/asset-grid";
+import { GreetingText } from "@/components/dashboard/greeting-text";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Skeleton } from "@/components/ui/surfaces";
 import { fmt } from "@/i18n";
@@ -10,7 +11,8 @@ import { formatNumber, relativeTime } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import { displayNameFor, requireUser } from "@/lib/auth/session";
 import { getMyUsage } from "@/lib/data/usage";
-import { getOverview } from "@/lib/data/workspace";
+import { getOverview, getSetupProgress } from "@/lib/data/workspace";
+import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -63,151 +65,159 @@ export default async function DashboardPage() {
 }
 
 async function Greeting() {
-  const [user, { t }] = await Promise.all([requireUser(), getT()]);
-  const hour = new Date().getUTCHours();
-  const g = t.dashboard.greeting;
+  const user = await requireUser();
   return (
     <header className="mb-8">
-      <p className="text-sm text-muted">{hour < 12 ? g.morning : hour < 18 ? g.afternoon : g.evening}</p>
+      <p className="text-sm text-muted">
+        <GreetingText />
+      </p>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{displayNameFor(user)}</h1>
     </header>
   );
 }
 
 async function OverviewBody() {
-  const [overview, usage, { t, locale }] = await Promise.all([getOverview(), getMyUsage(), getT()]);
+  const [overview, usage, { t, locale }, setup] = await Promise.all([getOverview(), getMyUsage(), getT(), getSetupProgress()]);
   const d = t.dashboard;
   const isNew = overview.assetCount === 0 && overview.brandCount === 0 && overview.projectCount === 0;
   if (isNew) return <Onboarding />;
 
   const pct = usage && usage.limit > 0 ? Math.round((usage.used / usage.limit) * 100) : 0;
-  const planName = usage ? (t.plans as Record<string, { name: string }>)[usage.planId]?.name ?? usage.planName : "";
+  const planName = usage ? ((t.plans as Record<string, { name: string }>)[usage.planId]?.name ?? usage.planName) : "";
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <Card>
-        <div className="flex items-center justify-between p-5 pb-3">
-          <h2 className="text-[15px] font-semibold">{d.recentGenerations}</h2>
-          <Link href="/dashboard/library" className="text-xs text-accent-text hover:underline">
-            {d.viewLibrary}
-          </Link>
-        </div>
-        {overview.recentAssets.length === 0 ? (
-          <p className="px-5 pb-6 text-sm text-muted">
-            {d.nothingYet}{" "}
-            <Link href="/dashboard/create" className="text-accent-text hover:underline">
-              {d.createFirst}
+    <>
+      <SetupChecklist progress={setup} />
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <Card>
+          <div className="flex items-center justify-between p-5 pb-3">
+            <h2 className="text-[15px] font-semibold">{d.recentGenerations}</h2>
+            <Link href="/dashboard/library" className="text-xs text-accent-text hover:underline">
+              {d.viewLibrary}
             </Link>
-            .
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {overview.recentAssets.map((a) => {
-              const Icon = assetTypeIcons[a.asset_type];
-              return (
-                <li key={a.id}>
-                  <Link href={`/dashboard/library/${a.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-hover">
-                    <Icon className="size-4 shrink-0 text-subtle" aria-label={t.assetTypes[a.asset_type]} />
-                    <span className="min-w-0 flex-1 truncate text-sm">{a.title}</span>
-                    <span className="shrink-0 text-xs text-subtle">{relativeTime(a.created_at, locale)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-
-      <div className="space-y-6">
-        {usage && (
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold">{d.creditsThisMonth}</h2>
-              <Badge tone="accent">{planName}</Badge>
-            </div>
-            <p className="mt-4 text-3xl font-semibold tabular-nums">
-              {formatNumber(usage.remaining, locale)}
-              <span className="text-base font-normal text-subtle"> {fmt(d.creditsLeftOf, { limit: formatNumber(usage.limit, locale) })}</span>
+          </div>
+          {overview.recentAssets.length === 0 ? (
+            <p className="px-5 pb-6 text-sm text-muted">
+              {d.nothingYet}{" "}
+              <Link href="/dashboard/create" className="text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text">
+                {d.createFirst}
+              </Link>
+              .
             </p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-raised">
-              <div className={cn("h-full rounded-full", pct >= 90 ? "bg-danger" : "bg-accent")} style={{ width: `${Math.min(100, pct)}%` }} />
-            </div>
-            <Link href="/dashboard/usage" className="mt-3 inline-block text-xs text-accent-text hover:underline">
-              {d.usageDetails}
-            </Link>
-          </Card>
-        )}
-
-        <Card className="p-5">
-          <h2 className="text-[15px] font-semibold">{d.brandProfile}</h2>
-          {overview.firstBrand ? (
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="flex items-center gap-2 text-sm">
-                <Check className="size-4 text-success" aria-hidden /> {overview.firstBrand.name}
-                {overview.brandCount > 1 && <span className="text-subtle">{fmt(d.moreBrands, { n: overview.brandCount - 1 })}</span>}
-              </p>
-              <Button asChild size="sm" variant="secondary">
-                <Link href="/dashboard/brand">{d.manage}</Link>
-              </Button>
-            </div>
           ) : (
-            <div className="mt-2">
-              <p className="text-sm text-muted">{d.addBrandVoice}</p>
-              <Button asChild size="sm" className="mt-3">
-                <Link href="/dashboard/brand/new">{d.setUpBrand}</Link>
-              </Button>
-            </div>
+            <ul className="divide-y divide-border">
+              {overview.recentAssets.map((a) => {
+                const Icon = assetTypeIcons[a.asset_type];
+                return (
+                  <li key={a.id}>
+                    <Link href={`/dashboard/library/${a.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-hover">
+                      <Icon className="size-4 shrink-0 text-subtle" aria-label={t.assetTypes[a.asset_type]} />
+                      <span className="min-w-0 flex-1 truncate text-sm">{a.title}</span>
+                      <span className="shrink-0 text-xs text-subtle">{relativeTime(a.created_at, locale)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </Card>
 
-        {overview.topFeatures.length > 0 && (
-          <Card className="p-5">
-            <h2 className="text-[15px] font-semibold">{d.mostUsed}</h2>
-            <ul className="mt-3 space-y-2 text-sm">
-              {overview.topFeatures.map(([feature, count]) => (
-                <li key={feature} className="flex justify-between">
-                  <span>{(t.features as Record<string, string>)[feature] ?? feature}</span>
-                  <span className="text-subtle tabular-nums">{fmt(d.runs, { n: count })}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-      </div>
-
-      <Card className="lg:col-span-2">
-        <div className="flex items-center justify-between p-5 pb-3">
-          <h2 className="text-[15px] font-semibold">{d.recentProjects}</h2>
-          <Link href="/dashboard/projects" className="text-xs text-accent-text hover:underline">
-            {d.allProjects}
-          </Link>
-        </div>
-        {overview.recentProjects.length === 0 ? (
-          <p className="px-5 pb-6 text-sm text-muted">
-            {d.projectsHint}{" "}
-            <Link href="/dashboard/projects?new=1" className="text-accent-text hover:underline">
-              {d.createOne}
-            </Link>
-            .
-          </p>
-        ) : (
-          <div className="grid gap-3 p-5 pt-2 sm:grid-cols-2 lg:grid-cols-4">
-            {overview.recentProjects.map((p) => (
-              <Link
-                key={p.id}
-                href={`/dashboard/projects/${p.id}`}
-                className="rounded-lg border border-border p-4 transition-colors hover:border-border-strong hover:bg-surface-hover"
-              >
-                <FolderKanban className="size-4 text-subtle" aria-hidden />
-                <p className="mt-2 truncate text-sm font-medium">{p.title}</p>
-                <p className="text-xs text-subtle">
-                  {t.options.projectTypes[p.project_type]} · {relativeTime(p.updated_at, locale)}
-                </p>
+        <div className="space-y-6">
+          {usage && (
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-semibold">{d.creditsThisMonth}</h2>
+                <Badge tone="accent">{planName}</Badge>
+              </div>
+              <p className="mt-4 text-3xl font-semibold tabular-nums">
+                {formatNumber(usage.remaining, locale)}
+                <span className="text-base font-normal text-subtle">
+                  {" "}
+                  {fmt(d.creditsLeftOf, {
+                    limit: formatNumber(usage.limit, locale),
+                  })}
+                </span>
+              </p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-raised">
+                <div className={cn("h-full rounded-full", pct >= 90 ? "bg-danger" : "bg-accent")} style={{ width: `${Math.min(100, pct)}%` }} />
+              </div>
+              <Link href="/dashboard/usage" className="mt-3 inline-block text-xs text-accent-text hover:underline">
+                {d.usageDetails}
               </Link>
-            ))}
+            </Card>
+          )}
+
+          <Card className="p-5">
+            <h2 className="text-[15px] font-semibold">{d.brandProfile}</h2>
+            {overview.firstBrand ? (
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <p className="flex items-center gap-2 text-sm">
+                  <Check className="size-4 text-success" aria-hidden /> {overview.firstBrand.name}
+                  {overview.brandCount > 1 && <span className="text-subtle">{fmt(d.moreBrands, { n: overview.brandCount - 1 })}</span>}
+                </p>
+                <Button asChild size="sm" variant="secondary">
+                  <Link href="/dashboard/brand">{d.manage}</Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-2">
+                <p className="text-sm text-muted">{d.addBrandVoice}</p>
+                <Button asChild size="sm" className="mt-3">
+                  <Link href="/dashboard/brand/new">{d.setUpBrand}</Link>
+                </Button>
+              </div>
+            )}
+          </Card>
+
+          {overview.topFeatures.length > 0 && (
+            <Card className="p-5">
+              <h2 className="text-[15px] font-semibold">{d.mostUsed}</h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                {overview.topFeatures.map(([feature, count]) => (
+                  <li key={feature} className="flex justify-between">
+                    <span>{(t.features as Record<string, string>)[feature] ?? feature}</span>
+                    <span className="text-subtle tabular-nums">{fmt(d.runs, { n: count })}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+
+        <Card className="lg:col-span-2">
+          <div className="flex items-center justify-between p-5 pb-3">
+            <h2 className="text-[15px] font-semibold">{d.recentProjects}</h2>
+            <Link href="/dashboard/projects" className="text-xs text-accent-text hover:underline">
+              {d.allProjects}
+            </Link>
           </div>
-        )}
-      </Card>
-    </div>
+          {overview.recentProjects.length === 0 ? (
+            <p className="px-5 pb-6 text-sm text-muted">
+              {d.projectsHint}{" "}
+              <Link href="/dashboard/projects?new=1" className="text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text">
+                {d.createOne}
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="grid gap-3 p-5 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+              {overview.recentProjects.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/dashboard/projects/${p.id}`}
+                  className="rounded-lg border border-border p-4 transition-colors hover:border-border-strong hover:bg-surface-hover"
+                >
+                  <FolderKanban className="size-4 text-subtle" aria-hidden />
+                  <p className="mt-2 truncate text-sm font-medium">{p.title}</p>
+                  <p className="text-xs text-subtle">
+                    {t.options.projectTypes[p.project_type]} · {relativeTime(p.updated_at, locale)}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
   );
 }
 

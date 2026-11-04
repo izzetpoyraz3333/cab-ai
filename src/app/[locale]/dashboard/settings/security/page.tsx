@@ -40,7 +40,10 @@ export default async function SecuritySettingsPage() {
 
 async function TwoFactor() {
   const user = await requireUser();
-  return <TwoFactorCard enrolled={user.mfaEnrolled} isAdmin={user.isAdmin} />;
+  const factor = user.mfaEnrolled
+    ? await asService((tx) => one<{ factor_type: "totp" | "email" }>(tx, "select factor_type from auth.mfa_factors where user_id = $1 and status = 'verified' limit 1", [user.id]))
+    : null;
+  return <TwoFactorCard enrolled={user.mfaEnrolled} method={factor?.factor_type ?? null} isAdmin={user.isAdmin} />;
 }
 
 async function ChangePassword() {

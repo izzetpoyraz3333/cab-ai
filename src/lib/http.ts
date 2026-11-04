@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { fieldErrorsFrom } from "@/lib/actions/types";
@@ -45,6 +46,8 @@ export function handleRoute(handler: (request: Request) => Promise<Response>) {
     try {
       return await handler(request);
     } catch (error) {
+      // Next.js control flow (prerender bail-out, redirect, notFound) must propagate.
+      unstable_rethrow(error);
       if (error instanceof GenerationError) return jsonError(error);
       console.error("[api] unhandled error", error);
       return jsonError(new GenerationError("internal"));

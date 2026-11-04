@@ -8,6 +8,9 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Input, Textarea } from "@/components/ui/form-controls";
 import { Badge, Card } from "@/components/ui/surfaces";
 import { AssetToolbar, type ProjectOption } from "@/components/dashboard/asset-toolbar";
+import { AdPreviews, type PreviewBrand } from "./ad-previews";
+import { LocalizeCampaignButton } from "./localize-dialog";
+import { ShareLinkButton } from "./share-link-dialog";
 import { useI18n } from "@/i18n/client";
 import { campaignToText } from "@/lib/ai/prompts/campaign";
 import { updateAssetContent } from "@/lib/actions/workspace";
@@ -21,9 +24,11 @@ type CampaignResultProps = {
   projectId: string | null;
   projects: ProjectOption[];
   afterDelete?: string;
+  /** Brand name and colours for the ad previews. */
+  brand?: PreviewBrand | null;
 };
 
-export function CampaignResult({ assetId, title, content, isFavorite, projectId, projects, afterDelete }: CampaignResultProps) {
+export function CampaignResult({ assetId, title, content, isFavorite, projectId, projects, afterDelete, brand }: CampaignResultProps) {
   const { t, fmt } = useI18n();
   const r = t.campaignResult;
   const [saved, setSaved] = useState(content);
@@ -89,6 +94,7 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
 
       {!editing && (
         <AssetToolbar
+        shareable
           assetId={assetId}
           title={assetTitle}
           isFavorite={isFavorite}
@@ -99,6 +105,12 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
           afterDelete={afterDelete}
         />
       )}
+      {!editing && (
+        <div className="-mt-2 flex flex-wrap gap-2">
+          <LocalizeCampaignButton assetId={assetId} />
+          <ShareLinkButton assetId={assetId} />
+        </div>
+      )}
 
       <Card className="relative overflow-hidden p-6">
         <div className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-accent/15 blur-3xl" />
@@ -106,6 +118,8 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
         <h3 className="mt-2 text-lg font-semibold">{data.concept.name}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted">{data.concept.description}</p>
       </Card>
+
+      {!editing && <AdPreviews content={saved} brand={brand} />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <ListSection title={r.headlines} items={data.headlines} editing={editing} onEdit={(i, v) => editList("headlines", i, v)} />

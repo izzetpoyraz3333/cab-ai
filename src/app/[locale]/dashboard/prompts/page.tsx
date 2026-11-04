@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Suspense } from "react";
 import { ScrollText, SearchX } from "lucide-react";
 import { FilterBar } from "@/components/dashboard/filter-bar";
@@ -38,7 +40,14 @@ export default async function PromptsPage(props: PageProps<"/[locale]/dashboard/
         eyebrow={p.eyebrow}
         title={p.title}
         description={p.description}
-        actions={<TemplateEditor />}
+        actions={
+          <div className="flex gap-2">
+            <Button asChild variant="secondary">
+              <Link href="/community/prompts">{p.browseCommunity}</Link>
+            </Button>
+            <TemplateEditor />
+          </div>
+        }
       />
       <Suspense fallback={null}>
         <FilterBar
@@ -86,7 +95,15 @@ async function TemplateGrid({ searchParams }: Pick<PageProps<"/[locale]/dashboar
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 <Badge tone="neutral">{(t.options.promptCategories as Record<string, string>)[tpl.category] ?? tpl.category}</Badge>
-                {mine ? <Badge tone="accent">{p.private}</Badge> : <Badge tone="info">{p.curated}</Badge>}
+                {mine ? (
+                  tpl.visibility === "public" ? (
+                    <Badge tone="success">{p.public}</Badge>
+                  ) : (
+                    <Badge tone="accent">{p.private}</Badge>
+                  )
+                ) : (
+                  <Badge tone="info">{p.curated}</Badge>
+                )}
               </div>
               {mine && (
                 <div className="-mt-1 -mr-1 flex">
@@ -102,6 +119,7 @@ async function TemplateGrid({ searchParams }: Pick<PageProps<"/[locale]/dashboar
               <p className="truncate text-xs text-subtle">
                 {fmt(tpl.variables.length === 1 ? p.variable : p.variables, { n: tpl.variables.length })} ·{" "}
                 {(t.options.languages as Record<string, string>)[tpl.language] ?? tpl.language}
+                {tpl.visibility !== "private" && <> · {fmt(p.likes, { n: tpl.like_count })}</>}
               </p>
               <TemplateRunner template={tpl} />
             </div>

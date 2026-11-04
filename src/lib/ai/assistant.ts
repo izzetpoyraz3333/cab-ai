@@ -125,7 +125,8 @@ export async function runAssistant(
     prompt: `<brief>${safeQuestion}</brief>`,
     schema: routerSchema,
     temperature: 0,
-    maxOutputTokens: 200,
+    maxOutputTokens: 2048,
+    perModelTimeoutMs: 15_000,
     signal: ctx.signal,
   });
 
@@ -146,7 +147,8 @@ export async function runAssistant(
     prompt: `<brief>${safeQuestion}</brief>\n<routing>tool=${tool}</routing>${toolResult ? `\n<tool_result>\n${escapeForTag(toolResult)}\n</tool_result>` : ""}`,
     schema: answerSchema,
     temperature: 0.6,
-    maxOutputTokens: 1200,
+    maxOutputTokens: 4096,
+    perModelTimeoutMs: 25_000,
     signal: ctx.signal,
   });
 

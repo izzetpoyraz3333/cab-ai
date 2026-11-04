@@ -26,7 +26,7 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
         description={
           <>
             {t.auth.loginPrompt}{" "}
-            <Link href="/register" className="text-accent-text hover:underline">
+            <Link href="/register" className="text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text">
               {t.auth.loginPromptLink}
             </Link>
           </>
@@ -56,6 +56,12 @@ async function LoginBody({ searchParams }: Pick<PageProps<"/[locale]/login">, "s
   const error = typeof params.error === "string" ? errors[params.error] : undefined;
   return (
     <>
+      {params.deleted === "1" && (
+        <Alert tone="success" className="mb-4">
+          <CheckCircle2 />
+          <p>{t.account.deletedNotice}</p>
+        </Alert>
+      )}
       {params.verified === "1" && (
         <Alert tone="success" className="mb-4">
           <CheckCircle2 />

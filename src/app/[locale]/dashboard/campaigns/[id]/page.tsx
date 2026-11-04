@@ -3,7 +3,7 @@ import { getT } from "@/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowLeft, GitCompare, RefreshCw, Sparkles } from "lucide-react";
 import { CampaignDeleteButton } from "@/components/campaigns/campaign-delete-button";
 import { CampaignResult } from "@/components/campaigns/campaign-result";
 import { StudioSkeleton } from "@/components/dashboard/page-skeleton";
@@ -74,11 +74,19 @@ async function CampaignBody({ params }: Pick<PageProps<"/[locale]/dashboard/camp
           projectId={latest.project_id}
           projects={options.projects}
           afterDelete={`/dashboard/campaigns/${campaign.id}`}
+          brand={campaign.brands ? { name: campaign.brands.name, colors: campaign.brands.brand_colors } : null}
         />
       )}
       {older.length > 0 && (
         <Card className="mt-8 p-5">
-          <h2 className="text-[15px] font-semibold">{t.campaigns.earlierVersions}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[15px] font-semibold">{t.campaigns.earlierVersions}</h2>
+            <Button asChild size="sm" variant="secondary">
+              <Link href={`/dashboard/campaigns/${campaign.id}/compare`}>
+                <GitCompare /> {t.compare.open}
+              </Link>
+            </Button>
+          </div>
           <ul className="mt-3 divide-y divide-border">
             {older.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">

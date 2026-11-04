@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -12,6 +12,7 @@ import { adminNavigation, appNavigation, isActive, type NavGroup } from "@/confi
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/client";
 import { CommandPalette } from "./command-palette";
+import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { LanguageSwitcher } from "./language-switcher";
 
 // Sidebar collapse preference: a per-browser convenience kept in localStorage.
@@ -60,6 +61,8 @@ export function AppShell({ section, account, homeHref = "/dashboard", badge, chi
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
 
   function toggleCollapsed() {
     writeCollapsed(!collapsed);
@@ -176,6 +179,7 @@ export function AppShell({ section, account, homeHref = "/dashboard", badge, chi
       </div>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} navigation={navigation} />
+      <KeyboardShortcuts onSearch={openPalette} />
     </div>
   );
 }

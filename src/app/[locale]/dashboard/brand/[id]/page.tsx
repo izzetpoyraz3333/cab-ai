@@ -6,9 +6,10 @@ import { Suspense } from "react";
 import { ArrowLeft, CheckCircle2, Sparkles, Wand2 } from "lucide-react";
 import { BrandDeleteButton } from "@/components/brand/brand-delete-button";
 import { BrandForm } from "@/components/brand/brand-form";
+import { ImageUpload } from "@/components/settings/image-upload";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/feedback";
-import { Alert, Skeleton } from "@/components/ui/surfaces";
+import { Alert, Skeleton, Card } from "@/components/ui/surfaces";
 import { getBrand } from "@/lib/data/workspace";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,6 +63,16 @@ async function BrandBody({ params, searchParams }: Pick<PageProps<"/[locale]/das
           <p>{t.brands.createdNotice}</p>
         </Alert>
       )}
+      <Card className="mb-6 p-5">
+        <ImageUpload
+          endpoint={`/api/uploads/brand-logo?brand=${brand.id}`}
+          currentUrl={brand.logo_file ? `/media/logos/${brand.logo_file}` : null}
+          label={t.uploads.logo}
+          hint={t.uploads.logoHint}
+          shape="square"
+          fallback={brand.name.slice(0, 2).toUpperCase()}
+        />
+      </Card>
       <BrandForm key={brand.id} brand={brand} />
     </>
   );

@@ -17,7 +17,7 @@ export function LegalPage({ eyebrow, title, draft, sections }: { eyebrow: string
             {s.list && (
               <ul>
                 {s.list.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}>{fmt(item, { email: siteConfig.contactEmail })}</li>
                 ))}
               </ul>
             )}

@@ -17,7 +17,7 @@ export async function connect() {
   const url = process.env.DATABASE_URL;
   if (url) {
     const pg = (await import("pg")).default;
-    const mode = process.env.DATABASE_SSL ?? "require";
+    const mode = process.env.DATABASE_SSL || "require";
     const client = new pg.Client({
       connectionString: url,
       ssl: mode === "disable" ? false : { rejectUnauthorized: mode !== "no-verify" },
@@ -31,7 +31,8 @@ export async function connect() {
     };
   }
   const { PGlite } = await import("@electric-sql/pglite");
-  const dir = resolve(process.env.DATA_DIR ?? ".data", "pglite");
+  // `||`, not `??`: an empty `DATA_DIR=` line in .env must fall back to the default like the app does.
+  const dir = resolve(process.env.DATA_DIR || ".data", "pglite");
   mkdirSync(dir, { recursive: true });
   const db = new PGlite(dir);
   await db.waitReady;

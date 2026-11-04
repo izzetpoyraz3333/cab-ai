@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { key: "profile", href: "/dashboard/settings/profile" },
   { key: "security", href: "/dashboard/settings/security" },
+  { key: "privacy", href: "/dashboard/settings/privacy" },
 ] as const;
 
 export function SettingsTabs() {

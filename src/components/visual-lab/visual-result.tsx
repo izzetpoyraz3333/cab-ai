@@ -33,6 +33,7 @@ export function VisualResult({ assetId, content, isFavorite, projectId, projects
         </div>
       </div>
       <AssetToolbar
+        shareable
         assetId={assetId}
         title={content.title}
         isFavorite={isFavorite}

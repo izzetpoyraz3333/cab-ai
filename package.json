@@ -13,7 +13,10 @@
     "test:e2e": "playwright test",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/migrate.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
-    "admin:grant": "node --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/grant-admin.mjs"
+    "admin:grant": "node --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/grant-admin.mjs",
+    "test:live": "vitest run --config vitest.live.config.mts",
+    "db:backup": "node --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/backup.mjs",
+    "db:restore": "node --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/restore.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.12",
@@ -32,11 +35,14 @@
     "react-dom": "19.3.0",
     "react-hook-form": "^7.91.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
+    "three": "^0.186.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "^10.4.2",
@@ -49,6 +55,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { LiveNotifications } from "@/components/layout/live-notifications";
 import { SidebarAccount, SidebarAccountSkeleton } from "@/components/layout/sidebar-account";
 
 /**
@@ -16,6 +17,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/[locale]/das
         </Suspense>
       }
     >
+      <LiveNotifications />
       {children}
     </AppShell>
   );

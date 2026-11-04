@@ -24,7 +24,7 @@ export default async function RegisterPage() {
         description={
           <>
             {t.auth.registerPrompt}{" "}
-            <Link href="/login" className="text-accent-text hover:underline">
+            <Link href="/login" className="text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text">
               {t.auth.registerPromptLink}
             </Link>
           </>

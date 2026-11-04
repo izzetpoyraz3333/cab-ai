@@ -33,9 +33,20 @@ async function getTransport() {
   return transport;
 }
 
+async function writeOutbox(mail: Mail) {
+  const dir = getServerEnv().MAIL_OUTBOX_DIR;
+  if (!dir) return;
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  await mkdir(dir, { recursive: true });
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
+  await writeFile(join(dir, name), JSON.stringify({ to: mail.to, subject: mail.subject, text: mail.text, at: new Date().toISOString() }));
+}
+
 export async function sendMail(mail: Mail) {
   const t = await getTransport();
   if (!t) {
+    await writeOutbox(mail);
     if (process.env.NODE_ENV === "production") {
       console.error(`[mail] SMTP_URL is not set; email "${mail.subject}" to ${mail.to} was NOT sent.`);
       return;
@@ -57,6 +68,9 @@ const copy = {
     verifySubject: "Confirm your VYRA AI email",
     verifyIntro: "Confirm your email address to finish creating your VYRA AI account.",
     verifyCta: "Confirm email",
+    verifyCode: "Or enter this code on the confirmation page:",
+    resetCode: "Or enter this code on the reset page:",
+    codeExpires: "The code expires in {minutes} minutes.",
     resetSubject: "Reset your VYRA AI password",
     resetIntro: "Someone (hopefully you) asked to reset the password for this account.",
     resetCta: "Choose a new password",
@@ -66,6 +80,9 @@ const copy = {
     verifySubject: "VYRA AI e-postanızı onaylayın",
     verifyIntro: "VYRA AI hesabınızı tamamlamak için e-posta adresinizi onaylayın.",
     verifyCta: "E-postayı onayla",
+    verifyCode: "Ya da onay sayfasına bu kodu girin:",
+    resetCode: "Ya da sıfırlama sayfasına bu kodu girin:",
+    codeExpires: "Kod {minutes} dakika geçerlidir.",
     resetSubject: "VYRA AI şifrenizi sıfırlayın",
     resetIntro: "Bu hesap için şifre sıfırlama istendi (umarız sizdiniz).",
     resetCta: "Yeni şifre belirle",
@@ -77,24 +94,156 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-function render(locale: Locale, kind: "verify" | "reset", link: string, hours: number): Omit<Mail, "to"> {
+type EmailCode = { value: string; minutes: number };
+
+function codeBlock(code: string) {
+  return `<p style="font-family:ui-monospace,monospace;font-size:28px;letter-spacing:8px;font-weight:600;background:#0f1019;border-radius:8px;padding:14px;text-align:center">${escapeHtml(code)}</p>`;
+}
+
+function render(locale: Locale, kind: "verify" | "reset", link: string, hours: number, code?: EmailCode): Omit<Mail, "to"> {
   const c = copy[locale];
   const subject = kind === "verify" ? c.verifySubject : c.resetSubject;
   const intro = kind === "verify" ? c.verifyIntro : c.resetIntro;
   const cta = kind === "verify" ? c.verifyCta : c.resetCta;
   const expires = c.expires.replace("{hours}", String(hours));
-  const text = `${intro}\n\n${cta}: ${link}\n\n${expires}`;
+  const codeIntro = kind === "verify" ? c.verifyCode : c.resetCode;
+  const codeExpires = code ? c.codeExpires.replace("{minutes}", String(code.minutes)) : "";
+  const codeText = code ? `\n\n${codeIntro} ${code.value}\n${codeExpires}` : "";
+  const text = `${intro}\n\n${cta}: ${link}${codeText}\n\n${expires}`;
+  const codeHtml = code ? `<p>${escapeHtml(codeIntro)}</p>${codeBlock(code.value)}<p style="color:#9698ad;font-size:13px">${escapeHtml(codeExpires)}</p>` : "";
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#09090f;color:#f5f5fa;padding:32px">
 <div style="max-width:480px;margin:auto;background:#151622;border-radius:12px;padding:28px">
 <p style="font-weight:600;font-size:16px">VYRA <span style="color:#c4b5fd">AI</span></p>
 <p>${escapeHtml(intro)}</p>
-<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#8b5cf6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escapeHtml(cta)}</a></p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#7c3aed;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escapeHtml(cta)}</a></p>
+${codeHtml}
 <p style="color:#9698ad;font-size:13px">${escapeHtml(expires)}</p>
 </div></body></html>`;
   return { subject, text, html };
 }
 
+const signInCopy = {
+  en: {
+    subject: "New sign-in to your VYRA AI account",
+    intro: "Your account was just signed in to from a device or network we haven't seen before.",
+    details: "Device: {device}\nTime: {when}",
+    ifYou: "If this was you, there's nothing to do.",
+    ifNot: "If it wasn't, change your password and sign out of all devices right away:",
+    cta: "Review security",
+  },
+  tr: {
+    subject: "VYRA AI hesabınıza yeni giriş",
+    intro: "Hesabınıza az önce daha önce görmediğimiz bir cihazdan veya ağdan giriş yapıldı.",
+    details: "Cihaz: {device}\nZaman: {when}",
+    ifYou: "Bu sizseniz bir şey yapmanıza gerek yok.",
+    ifNot: "Siz değilseniz hemen şifrenizi değiştirin ve tüm cihazlardan çıkış yapın:",
+    cta: "Güvenliği gözden geçir",
+  },
+} as const;
+
+function renderSignIn(locale: Locale, { device, when, link }: { device: string; when: Date; link: string }): Omit<Mail, "to"> {
+  const c = signInCopy[locale];
+  const time = new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(when) + " UTC";
+  const details = c.details.replace("{device}", device).replace("{when}", time);
+  const text = `${c.intro}\n\n${details}\n\n${c.ifYou}\n${c.ifNot}\n${link}`;
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#09090f;color:#f5f5fa;padding:32px">
+<div style="max-width:480px;margin:auto;background:#151622;border-radius:12px;padding:28px">
+<p style="font-weight:600;font-size:16px">VYRA <span style="color:#c4b5fd">AI</span></p>
+<p>${escapeHtml(c.intro)}</p>
+<p style="background:#0f1019;border-radius:8px;padding:12px;font-family:ui-monospace,monospace;font-size:13px;white-space:pre-line">${escapeHtml(details)}</p>
+<p>${escapeHtml(c.ifYou)}<br>${escapeHtml(c.ifNot)}</p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#8b5cf6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escapeHtml(c.cta)}</a></p>
+</div></body></html>`;
+  return { subject: c.subject, text, html };
+}
+
+const digestCopy = {
+  en: {
+    subject: "Your week on VYRA",
+    hello: "Hi {name}, here's what happened this week.",
+    posts: "New from people you follow",
+    challenges: "Open challenges",
+    ends: "ends {date}",
+    unread: "You have {n} unread notifications.",
+    cta: "Open VYRA",
+    footer: "You get this because you turned on the weekly digest. Turn it off any time in Settings → Privacy:",
+  },
+  tr: {
+    subject: "VYRA'da bu hafta",
+    hello: "Merhaba {name}, bu hafta olanlar burada.",
+    posts: "Takip ettiklerinden yeni paylaşımlar",
+    challenges: "Açık yarışmalar",
+    ends: "bitiş {date}",
+    unread: "{n} okunmamış bildirimin var.",
+    cta: "VYRA'yı aç",
+    footer: "Bu e-postayı haftalık özeti açtığın için alıyorsun. İstediğin zaman Ayarlar → Gizlilik bölümünden kapatabilirsin:",
+  },
+} as const;
+
+type DigestMail = {
+  name: string;
+  posts: { id: string; title: string; author: string }[];
+  challenges: { id: string; title: string; endsAt: string }[];
+  unread: number;
+};
+
+function renderDigest(locale: Locale, d: DigestMail, site: string): Omit<Mail, "to"> {
+  const c = digestCopy[locale];
+  const url = (path: string) => new URL(path, site).toString();
+  const date = (iso: string) => new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso));
+  const hello = c.hello.replace("{name}", d.name);
+  const settings = url("/dashboard/settings/privacy");
+  const lines = [hello, ""];
+  if (d.posts.length) lines.push(c.posts, ...d.posts.map((p) => `- ${p.title} (${p.author}): ${url(`/community/posts/${p.id}`)}`), "");
+  if (d.challenges.length) lines.push(c.challenges, ...d.challenges.map((ch) => `- ${ch.title}, ${c.ends.replace("{date}", date(ch.endsAt))}: ${url(`/community/challenges/${ch.id}`)}`), "");
+  if (d.unread) lines.push(c.unread.replace("{n}", String(d.unread)), "");
+  lines.push(`${c.cta}: ${url("/dashboard")}`, "", `${c.footer} ${settings}`);
+
+  const list = (items: { href: string; label: string; meta: string }[]) =>
+    `<ul style="padding-left:18px">${items.map((i) => `<li style="margin:6px 0"><a href="${escapeHtml(i.href)}" style="color:#c4b5fd">${escapeHtml(i.label)}</a> <span style="color:#9698ad">${escapeHtml(i.meta)}</span></li>`).join("")}</ul>`;
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#09090f;color:#f5f5fa;padding:32px">
+<div style="max-width:520px;margin:auto;background:#151622;border-radius:12px;padding:28px">
+<p style="font-weight:600;font-size:16px">VYRA <span style="color:#c4b5fd">AI</span></p>
+<p>${escapeHtml(hello)}</p>
+${d.posts.length ? `<p style="font-weight:600;margin-top:20px">${escapeHtml(c.posts)}</p>${list(d.posts.map((p) => ({ href: url(`/community/posts/${p.id}`), label: p.title, meta: p.author })))}` : ""}
+${d.challenges.length ? `<p style="font-weight:600;margin-top:20px">${escapeHtml(c.challenges)}</p>${list(d.challenges.map((ch) => ({ href: url(`/community/challenges/${ch.id}`), label: ch.title, meta: c.ends.replace("{date}", date(ch.endsAt)) })))}` : ""}
+${d.unread ? `<p>${escapeHtml(c.unread.replace("{n}", String(d.unread)))}</p>` : ""}
+<p><a href="${escapeHtml(url("/dashboard"))}" style="display:inline-block;background:#8b5cf6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${escapeHtml(c.cta)}</a></p>
+<p style="color:#9698ad;font-size:12px">${escapeHtml(c.footer)} <a href="${escapeHtml(settings)}" style="color:#9698ad">${escapeHtml(settings)}</a></p>
+</div></body></html>`;
+  return { subject: c.subject, text: lines.join("\n"), html };
+}
+
+const mfaCopy = {
+  en: {
+    subject: "Your VYRA AI sign-in code: {code}",
+    intro: "Use this code to finish signing in. It expires in {minutes} minutes.",
+    warn: "If you didn't try to sign in, someone may know your password — change it now.",
+  },
+  tr: {
+    subject: "VYRA AI giriş kodunuz: {code}",
+    intro: "Girişi tamamlamak için bu kodu kullanın. Kod {minutes} dakika geçerlidir.",
+    warn: "Giriş yapmaya çalışan siz değilseniz şifreniz başkasının elinde olabilir — hemen değiştirin.",
+  },
+} as const;
+
+function renderMfaCode(locale: Locale, code: string, minutes: number): Omit<Mail, "to"> {
+  const c = mfaCopy[locale];
+  const intro = c.intro.replace("{minutes}", String(minutes));
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#09090f;color:#f5f5fa;padding:32px">
+<div style="max-width:480px;margin:auto;background:#151622;border-radius:12px;padding:28px">
+<p style="font-weight:600;font-size:16px">VYRA <span style="color:#c4b5fd">AI</span></p>
+<p>${escapeHtml(intro)}</p>
+${codeBlock(code)}
+<p style="color:#9698ad;font-size:13px">${escapeHtml(c.warn)}</p>
+</div></body></html>`;
+  return { subject: c.subject.replace("{code}", code), text: `${intro}\n\n${code}\n\n${c.warn}`, html };
+}
+
 export const emailTemplates = {
-  verify: (locale: Locale, link: string) => render(locale, "verify", link, 24),
-  reset: (locale: Locale, link: string) => render(locale, "reset", link, 1),
+  verify: (locale: Locale, link: string, code?: EmailCode) => render(locale, "verify", link, 24, code),
+  reset: (locale: Locale, link: string, code?: EmailCode) => render(locale, "reset", link, 1, code),
+  mfaCode: (locale: Locale, code: string, minutes: number) => renderMfaCode(locale, code, minutes),
+  newSignIn: (locale: Locale, info: { device: string; when: Date; link: string }) => renderSignIn(locale, info),
+  digest: (locale: Locale, data: DigestMail, site: string) => renderDigest(locale, data, site),
 };

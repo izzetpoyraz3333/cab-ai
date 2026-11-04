@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -12,9 +12,32 @@ import { marketingNavigation } from "@/config/navigation";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-export function SiteHeader() {
+/**
+ * The pathname only highlights the active link and closes the mobile menu on navigation.
+ * Reading it suspends on dynamic routes (Cache Components), so the header first renders
+ * without it and the highlight streams in.
+ */
+type Slots = {
+  /** Desktop account area (sign-in buttons, or the signed-in user's shortcut). */
+  account: React.ReactNode;
+  /** Same for the mobile menu. */
+  mobileAccount: React.ReactNode;
+};
+
+export function SiteHeader(slots: Slots) {
+  return (
+    <Suspense fallback={<HeaderView pathname={null} {...slots} />}>
+      <HeaderWithPathname {...slots} />
+    </Suspense>
+  );
+}
+
+function HeaderWithPathname(slots: Slots) {
+  return <HeaderView pathname={usePathname()} {...slots} />;
+}
+
+function HeaderView({ pathname, account, mobileAccount }: { pathname: string | null } & Slots) {
   const { t } = useI18n();
-  const pathname = usePathname();
   // The menu remembers the path it was opened on, so navigating anywhere closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
@@ -56,12 +79,7 @@ export function SiteHeader() {
         </nav>
         <div className="hidden items-center gap-2 md:flex">
           <LanguageSwitcher />
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/login">{t.common.signIn}</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href="/register">{t.common.startCreating}</Link>
-          </Button>
+          {account}
         </div>
         <div className="flex items-center gap-1 md:hidden">
           <LanguageSwitcher compact />
@@ -94,14 +112,7 @@ export function SiteHeader() {
                   {t.nav.marketing[item.key]}
                 </Link>
               ))}
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button asChild variant="secondary">
-                  <Link href="/login">{t.common.signIn}</Link>
-                </Button>
-                <Button asChild>
-                  <Link href="/register">{t.common.startCreating}</Link>
-                </Button>
-              </div>
+              <div className="mt-3">{mobileAccount}</div>
             </div>
           </motion.nav>
         )}

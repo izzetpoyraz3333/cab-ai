@@ -17,6 +17,7 @@ import {
 import { useI18n } from "@/i18n/client";
 import { deleteAsset, moveAssetToProject } from "@/lib/actions/workspace";
 import { downloadText, slugify } from "@/lib/export";
+import { ShareToCommunityButton } from "@/components/community/interactions";
 import { FavoriteButton } from "./favorite-button";
 
 export type ProjectOption = { id: string; title: string };
@@ -31,9 +32,11 @@ type AssetToolbarProps = {
   exportJson: () => unknown;
   /** Where to go after deleting (default: library). */
   afterDelete?: string;
+  /** Offer "Share to community" (campaigns, image prompts, 3D scenes). */
+  shareable?: boolean;
 };
 
-export function AssetToolbar({ assetId, title, isFavorite, projectId, projects, exportText, exportJson, afterDelete = "/dashboard/library" }: AssetToolbarProps) {
+export function AssetToolbar({ assetId, title, isFavorite, projectId, projects, exportText, exportJson, afterDelete = "/dashboard/library", shareable = false }: AssetToolbarProps) {
   const { t, fmt } = useI18n();
   const tb = t.toolbar;
   const router = useRouter();
@@ -55,6 +58,7 @@ export function AssetToolbar({ assetId, title, isFavorite, projectId, projects, 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <FavoriteButton assetId={assetId} isFavorite={isFavorite} withLabel />
+      {shareable && <ShareToCommunityButton assetId={assetId} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="sm" loading={pending}>

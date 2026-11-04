@@ -76,6 +76,8 @@ export const promptCategories = [
   { value: "creative", label: "Creative direction" },
   { value: "image", label: "Image prompts" },
   { value: "seo", label: "SEO content" },
+  { value: "3d", label: "3D" },
+  { value: "video", label: "Video" },
 ] as const;
 
 export function labelFor<T extends { value: string; label: string }>(list: readonly T[], value: string) {

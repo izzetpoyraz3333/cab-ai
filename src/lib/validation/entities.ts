@@ -78,10 +78,19 @@ export const promptTemplateSchema = z.object({
   template: z.string().trim().min(10, "v.templateShort").max(4000, "v.max:4000"),
   language: z.enum(languages).default("English"),
   tags: list(10, 30),
+  visibility: z.enum(["private", "public"]).default("private"),
 });
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9_]{3,24}$/, "v.username");
 
 export const profileSchema = z.object({
   displayName: z.string().trim().min(1, "v.nameRequired").max(80, "v.max:80"),
+  username: usernameSchema,
+  bio: optionalText(280),
   locale: z.enum(["en", "tr"]).default("en"),
 });
 

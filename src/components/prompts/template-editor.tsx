@@ -14,7 +14,16 @@ import { idleState, type ActionState } from "@/lib/actions/types";
 import { useI18n } from "@/i18n/client";
 import { extractVariables } from "@/lib/prompts/template";
 
-type Editable = { id: string; title: string; description: string | null; category: string; template: string; language: string; tags: string[] };
+type Editable = {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string;
+  template: string;
+  language: string;
+  tags: string[];
+  visibility: "private" | "public" | "system";
+};
 
 export function TemplateEditor({ template }: { template?: Editable }) {
   const { t, fmt } = useI18n();
@@ -95,6 +104,12 @@ export function TemplateEditor({ template }: { template?: Editable }) {
           <p className="-mt-2 text-xs text-subtle">
             {variables.length ? fmt(p.detected, { list: variables.join(", ") }) : p.noneDetected}
           </p>
+          <Field label={p.visibility} htmlFor="t-visibility">
+            <Select id="t-visibility" name="visibility" defaultValue={v.visibility ?? (template?.visibility === "public" ? "public" : "private")}>
+              <option value="private">{p.visibilityPrivate}</option>
+              <option value="public">{p.visibilityPublic}</option>
+            </Select>
+          </Field>
           <Field label={p.tags} htmlFor="t-tags" optional hint={p.tagsHint}>
             <Input id="t-tags" name="tags" defaultValue={v.tags ?? template?.tags.join(", ")} />
           </Field>

@@ -18,7 +18,7 @@ export default async function ForgotPasswordPage() {
       <ForgotPasswordForm />
       <p className="mt-6 text-center text-sm text-muted">
         {t.auth.remembered}{" "}
-        <Link href="/login" className="text-accent-text hover:underline">
+        <Link href="/login" className="text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text">
           {t.auth.backToSignIn}
         </Link>
       </p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bot, FileText, FolderKanban, Megaphone, Wand2, type LucideIcon } from "lucide-react";
+import { Bot, Box, FileText, FolderKanban, Megaphone, ShieldCheck, Wand2, type LucideIcon } from "lucide-react";
 import { relativeTime } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import type { AssetType } from "@/lib/db/types";
@@ -10,6 +10,8 @@ export const assetTypeIcons: Record<AssetType, LucideIcon> = {
   visual_prompt: Wand2,
   assistant_note: Bot,
   text: FileText,
+  scene_3d: Box,
+  brand_check: ShieldCheck,
 };
 
 export type AssetSummary = {

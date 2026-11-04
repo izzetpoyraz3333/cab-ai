@@ -19,6 +19,8 @@ export async function SiteFooter() {
       links: [
         { label: f.about, href: "/about" },
         { label: f.contact, href: "/contact" },
+        { label: f.built, href: "/built" },
+        { label: f.status, href: "/status" },
       ],
     },
     {

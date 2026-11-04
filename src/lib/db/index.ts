@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getServerEnv } from "@/lib/env/server";
@@ -83,6 +84,14 @@ async function createPgDriver(url: string): Promise<Driver> {
   };
 }
 
+/**
+ * PGlite reports `affectedRows: 0` for SELECT, so it can't be used alone as a row count.
+ * Rows returned (SELECT, RETURNING) win; otherwise the affected count (INSERT/UPDATE/DELETE).
+ */
+export function pgliteResult<T>(r: { rows: unknown[]; affectedRows?: number }): QueryResult<T> {
+  return { rows: r.rows as T[], rowCount: r.rows.length > 0 ? r.rows.length : (r.affectedRows ?? 0) };
+}
+
 async function createEmbeddedDriver(dataDir: string): Promise<Driver> {
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = resolve(dataDir, "pglite");
@@ -100,8 +109,7 @@ async function createEmbeddedDriver(dataDir: string): Promise<Driver> {
       db.transaction(async (tx) =>
         fn({
           query: async (sql, params) => {
-            const r = await tx.query(sql, params);
-            return { rows: r.rows as never[], rowCount: r.affectedRows ?? r.rows.length };
+            return pgliteResult(await tx.query(sql, params));
           },
         }),
       ),
@@ -131,9 +139,17 @@ export async function warmUp() {
 
 export type RequestContext = { userId: string; aal: "aal1" | "aal2" };
 
+/**
+ * Marks code running inside a transaction. Opening a second one from there would deadlock the
+ * embedded database (one connection) and silently waste a pool connection on PostgreSQL, so it
+ * fails loudly instead.
+ */
+const inTransaction = new AsyncLocalStorage<true>();
+
 async function withContext<T>(role: "anon" | "authenticated" | null, ctx: RequestContext | null, fn: (tx: Tx) => Promise<T>) {
+  if (inTransaction.getStore()) throw new Error("Nested database transaction: finish the current one before starting another.");
   const d = await driver();
-  return d.transaction(async (tx) => {
+  return d.transaction((tx) => inTransaction.run(true, async () => {
     await tx.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)", [
       ctx?.userId ?? "",
       JSON.stringify(ctx ? { sub: ctx.userId, aal: ctx.aal, role: "authenticated" } : { role: role ?? "service" }),
@@ -142,7 +158,7 @@ async function withContext<T>(role: "anon" | "authenticated" | null, ctx: Reques
     if (role === "authenticated") await tx.query("set local role authenticated");
     else if (role === "anon") await tx.query("set local role anon");
     return fn(tx);
-  });
+  }));
 }
 
 /** Run as the signed-in user: RLS restricts every statement to their own rows. */

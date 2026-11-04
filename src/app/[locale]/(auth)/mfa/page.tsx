@@ -32,14 +32,16 @@ async function MfaBody({ searchParams }: Pick<PageProps<"/[locale]/mfa">, "searc
   if (user.aal === "aal2" && (!stepUp || isFreshMfa(user))) redirect(next);
 
   const factor = await asService((tx) =>
-    one<{ id: string }>(tx, "select id from auth.mfa_factors where user_id = $1 and status = 'verified' limit 1", [user.id]),
+    one<{ id: string; factor_type: "totp" | "email" }>(tx, "select id, factor_type from auth.mfa_factors where user_id = $1 and status = 'verified' limit 1", [
+      user.id,
+    ]),
   );
   const verified = factor?.id ?? null;
 
   return (
     <>
       <AuthHeading title={verified ? t.mfa.verifyTitle : t.mfa.enrollTitle} description={user.email ?? ""} />
-      <MfaPanel factorId={verified} next={next} stepUp={stepUp} adminRequired={user.isAdmin} />
+      <MfaPanel factorId={verified} factorType={factor?.factor_type ?? null} email={user.email} next={next} stepUp={stepUp} adminRequired={user.isAdmin} />
     </>
   );
 }

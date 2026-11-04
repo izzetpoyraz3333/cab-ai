@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
 import { asService, many, one, type Tx } from "@/lib/db";
-import type { AdminAuditLogRow, AIFeatureRow, ContactMessageRow, PlanRow } from "@/lib/db/types";
+import type { AdminAuditLogRow, AIFeatureRow, ChallengeRow, ContactMessageRow, PlanRow } from "@/lib/db/types";
 import { isUuid, PAGE_SIZE, paginated, parsePage, rangeFor, sanitizeSearch } from "./shared";
 
 /*
@@ -239,4 +239,84 @@ export async function getSecurityOverview() {
     ]);
     return { admins, events };
   }, "/admin/security");
+}
+
+// ---------------------------------------------------------------- community moderation
+
+export type ModerationReport = {
+  id: string;
+  target_type: "prompt" | "post" | "comment" | "user";
+  target_id: string;
+  reason: string;
+  details: string | null;
+  created_at: string;
+  reporter: string | null;
+  report_count: number;
+  preview: string | null;
+  author: string | null;
+};
+
+export async function listOpenReports(): Promise<ModerationReport[]> {
+  return admin(
+    (tx) =>
+      many<ModerationReport>(
+        tx,
+        `select r.id, r.target_type, r.target_id, r.reason, r.details, r.created_at, rp.username as reporter,
+                (select count(*) from public.reports x where x.target_type = r.target_type and x.target_id = r.target_id and x.status = 'open')::int as report_count,
+                case r.target_type
+                  when 'prompt' then (select t.title || ' — ' || left(t.template, 200) from public.prompt_templates t where t.id = r.target_id)
+                  when 'post' then (select p.title || coalesce(' — ' || p.caption, '') from public.community_posts p where p.id = r.target_id)
+                  when 'comment' then (select left(c.body, 300) from public.comments c where c.id = r.target_id)
+                  when 'user' then (select coalesce(pr.display_name, pr.username) || coalesce(' — ' || pr.bio, '') from public.profiles pr where pr.id = r.target_id)
+                end as preview,
+                case r.target_type
+                  when 'prompt' then (select pa.username from public.prompt_templates t join public.profiles pa on pa.id = t.user_id where t.id = r.target_id)
+                  when 'post' then (select pa.username from public.community_posts p join public.profiles pa on pa.id = p.user_id where p.id = r.target_id)
+                  when 'comment' then (select pa.username from public.comments c join public.profiles pa on pa.id = c.user_id where c.id = r.target_id)
+                  when 'user' then (select pa.username from public.profiles pa where pa.id = r.target_id)
+                end as author
+           from public.reports r
+           left join public.profiles rp on rp.id = r.reporter_id
+          where r.status = 'open'
+            and r.id = (select min(y.id::text)::uuid from public.reports y where y.target_type = r.target_type and y.target_id = r.target_id and y.status = 'open')
+          order by report_count desc, r.created_at asc
+          limit 100`,
+      ),
+    "/admin/moderation",
+  );
+}
+
+export type HiddenItem = { target_type: "prompt" | "post" | "comment"; id: string; title: string; author: string | null; hidden_at: string };
+
+export async function listHiddenContent(): Promise<HiddenItem[]> {
+  return admin(
+    (tx) =>
+      many<HiddenItem>(
+        tx,
+        `select * from (
+           select 'prompt' as target_type, t.id, t.title, p.username as author, t.hidden_at from public.prompt_templates t left join public.profiles p on p.id = t.user_id where t.hidden_at is not null
+           union all
+           select 'post', c.id, c.title, p.username, c.hidden_at from public.community_posts c left join public.profiles p on p.id = c.user_id where c.hidden_at is not null
+           union all
+           select 'comment', m.id, left(m.body, 120), p.username, m.hidden_at from public.comments m left join public.profiles p on p.id = m.user_id where m.hidden_at is not null
+         ) h order by hidden_at desc limit 100`,
+      ),
+    "/admin/moderation",
+  );
+}
+
+export type AdminChallenge = ChallengeRow & { entries: number; status: "open" | "upcoming" | "ended" };
+
+export async function listChallengesForAdmin(): Promise<AdminChallenge[]> {
+  return admin(
+    (tx) =>
+      many<AdminChallenge>(
+        tx,
+        `select ch.*,
+                case when now() < ch.starts_at then 'upcoming' when now() >= ch.ends_at then 'ended' else 'open' end as status,
+                (select count(*) from public.community_posts p where p.challenge_id = ch.id)::int as entries
+           from public.challenges ch order by ch.starts_at desc limit 100`,
+      ),
+    "/admin/challenges",
+  );
 }

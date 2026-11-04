@@ -6,7 +6,7 @@ import { contextOf, getSessionUser } from "@/lib/auth/session";
 import { asUser, one } from "@/lib/db";
 import { handleRoute, jsonOk, readJson, validationError } from "@/lib/http";
 import { parseIdempotencyKey, runGeneration } from "@/lib/usage/generation";
-import { campaignInputSchema, campaignOutputSchema } from "@/lib/validation/campaign";
+import { campaignInputSchema, campaignOutputSchema, normalizeCampaignOutput } from "@/lib/validation/campaign";
 
 const bodySchema = campaignInputSchema.extend({
   /** Regenerate into an existing campaign instead of creating a new one. */
@@ -74,6 +74,7 @@ export const POST = handleRoute(async (request) => {
       provider.generateStructured({
         ...buildCampaignPrompt(input, brand),
         schema: campaignOutputSchema,
+        normalize: normalizeCampaignOutput,
         signal: request.signal,
       }),
     toAsset: (data, campaignId) => ({

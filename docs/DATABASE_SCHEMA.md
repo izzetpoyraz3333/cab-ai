@@ -28,9 +28,10 @@ same on every driver.
 | `auth.users` | Email (lower-case, unique), scrypt `password_hash` (null for Google-only), `email_verified_at`, `banned_until`, `last_sign_in_at`, `raw_user_meta_data` |
 | `auth.identities` | Linked Google accounts (`provider`, `provider_user_id` unique) |
 | `auth.sessions` | `id` = SHA-256 of the cookie token, `aal`, `mfa_verified_at`, expiry, IP, user agent |
-| `auth.mfa_factors` | TOTP factor: AES-GCM-encrypted secret, status, `last_used_step` (replay guard); one verified per user |
+| `auth.mfa_factors` | Second factor: `totp` (AES-GCM-encrypted secret, `last_used_step` replay guard) or `email` (codes by email); one verified per user |
 | `auth.recovery_codes` | SHA-256 of single-use 2FA recovery codes |
 | `auth.one_time_tokens` | Hashed email-verification / password-reset tokens with expiry and `used_at` |
+| `auth.email_codes` | Six-digit codes for email verification, password reset and email 2FA: HMAC (keyed with `APP_SECRET`, bound to user + purpose), expiry (30/15/10 min), `attempts` (dead after 5 wrong), single-use; one live code per user and purpose |
 | `auth.rate_limits` | Fixed-window counters keyed by hashed email/IP |
 
 Functions: `auth.uid()`, `auth.jwt()`, `auth.hit_rate_limit(key, limit, window_seconds)` (owner only).
@@ -46,13 +47,46 @@ Functions: `auth.uid()`, `auth.jwt()`, `auth.hit_rate_limit(key, limit, window_s
 | `brands` | Brand profiles | full CRUD on own |
 | `projects` | Groups of work; `active`/`archived` | CRUD on own; linked brand must be own |
 | `campaigns` | Brief (`input_data`) + status | CRUD on own; linked project/brand must be own |
-| `generated_assets` | Library items (campaign, visual_prompt, assistant_note) | read/delete own; update `title, content, search_text, project_id, is_favorite`; **insert only via RPC** |
-| `prompt_templates` | `system` (curated) or `private` templates | read system + own; CRUD own private |
+| `generated_assets` | Library items (campaign, visual_prompt, assistant_note, scene_3d) | read/delete own; update `title, content, search_text, project_id, is_favorite`; **insert only via RPC** |
+| `prompt_templates` | `system` (curated), `private` or `public` (shared) templates; `like_count`, `fork_count`, `comment_count`, `source_template_id`, `published_at`, `hidden_at` | read system + public (not hidden, author active) + own; CRUD own private/public; counters and `hidden_at` not writable (column grants) |
 | `generation_jobs` | One row per AI request | read own; writes only via RPC |
 | `usage_ledger` | Credit debits/refunds | read own; writes only via RPC |
 | `contact_messages` | Public contact form | insert only; no reads |
 | `admin_audit_logs` | Admin actions (append-only trigger) | none (server only) |
 | `schema_migrations` | Applied migrations + checksums | none |
+
+## Community
+
+| Table / view | Purpose | Access (RLS) |
+| --- | --- | --- |
+| `profiles.username`, `bio`, `follower_count`, `following_count` | Public identity; username auto-generated, unique, `^[a-z0-9_]{3,24}$` | owner updates username/bio; counts by trigger only |
+| `profile_cards` (view) | Public author data — **no email, plan or suspension**; suspended users excluded | read: everyone. Visitors have no access to `profiles` itself |
+| `community_posts` | Published **snapshot** of one of the author's own assets (campaign, image prompt, 3D scene); one post per asset | read: everyone (not hidden, author active) + own; insert only for own assets; edit/delete own |
+| `prompt_likes`, `post_likes` | One like per user and target | read/delete own; insert only on visible public content |
+| `comments` | On posts or shared prompts, 1–1000 chars | read: everyone (not hidden); insert on visible targets; delete own |
+| `follows` | Follower graph (no self-follow) | read: everyone; insert/delete own; only active users can be followed |
+| `notifications` | Like, comment, follow and save events | read own; update only `read_at`; **written only by triggers** |
+| `reports` | One report per user and target, with a reason | insert own; nobody reads through the API (admins via the server) |
+| `challenges` | Themed challenge (EN/TR title and brief, format, `starts_at`–`ends_at`, ≤ 60 days) | read: everyone; **no write grants** — admins create/delete through the server, audited |
+| `community_posts.challenge_id` | Entry into a challenge, set once at publish time (insert-only column grant) | trigger `check_challenge_entry`: challenge open and format matches; unique `(challenge_id, user_id)` = one entry per member |
+| `profiles.digest_opt_in`, `digest_sent_at` | Weekly digest consent (off by default) and last send | owner updates `digest_opt_in` only; `digest_sent_at` written by the server |
+| `community_posts.pinned` | Shown first on the author profile | owner updates; trigger `enforce_pin_limit` allows at most three |
+| `share_links` | Presentation link for one of the owner's **campaigns**: random 32-hex `token`, `view_count` | read/delete own; insert own campaigns only (only `asset_id` is writable); visitors read through `shared_campaign(token)` |
+
+Functions: `is_active_author(uuid)`, `recent_like_counts(target, days)` (counts only — likes stay
+private; used for "trending"), `notify(...)` and the counter triggers (`on_prompt_like`, `on_post_like`,
+`on_comment`, `on_follow`, `on_prompt_fork`), all `SECURITY DEFINER` with an empty `search_path`.
+Moderation sets `hidden_at` (reversible) and every decision is written to the audit log.
+
+`shared_campaign(token)` (`SECURITY DEFINER`, anon + authenticated) returns only the campaign, the
+brand's name and colours and the author's public card, and counts the view; it returns null for a
+malformed or revoked token, a deleted asset or a suspended author. The likes on challenge entries
+are the votes: the winner of a finished challenge is its most-liked entry (earliest on a tie).
+
+`remix_tree(template)` returns the public lineage of a prompt (root and descendants, depth ≤ 6, ≤ 60
+nodes; private remixes and hidden or suspended content excluded). `public_status()` returns
+anonymous aggregates only (generation counts and median time for 24 h, posts in 7 days, member count)
+for the `/status` page.
 
 ## Credit accounting
 

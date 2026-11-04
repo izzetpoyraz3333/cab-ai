@@ -25,6 +25,7 @@ function dbFailure(t: Dictionary, context: string, error: unknown): string {
   const message = pgErrorMessage(error);
   if (message.includes("plan_limit_brands")) return t.actions.planLimitBrands;
   if (message.includes("plan_limit_projects")) return t.actions.planLimitProjects;
+  if (pgErrorCode(error) === "23505" && message.includes("username")) return t.actions.usernameTaken;
   if (pgErrorCode(error) === "42501" || message.includes("row-level security")) return t.actions.noPermission;
   console.error(`[action] ${context}`, pgErrorCode(error));
   return t.actions.saveFailed;
@@ -249,13 +250,13 @@ export async function deleteCampaign(id: string): Promise<MutationResult> {
 
 export async function savePromptTemplate(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { t } = await getActionT();
-  const values = textFields(formData, ["title", "description", "category", "template", "language", "tags"]);
+  const values = textFields(formData, ["title", "description", "category", "template", "language", "tags", "visibility"]);
   const parsed = promptTemplateSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
   const tpl = parsed.data;
   const variables = extractVariables(tpl.template);
   if (variables.length > 12) return failure(t.actions.tooManyVariables, values);
-  const cols = [tpl.title, tpl.description ?? null, tpl.category, tpl.template, variables, tpl.language, tpl.tags];
+  const cols = [tpl.title, tpl.description ?? null, tpl.category, tpl.template, variables, tpl.language, tpl.tags, tpl.visibility];
 
   const id = formData.get("id");
   if (typeof id === "string" && id) {
@@ -263,8 +264,8 @@ export async function savePromptTemplate(_prev: ActionState, formData: FormData)
     const result = await attempt(t, "prompt.update", async (tx, userId) =>
       (
         await tx.query(
-          `update public.prompt_templates set title=$1, description=$2, category=$3, template=$4, variables=$5, language=$6, tags=$7
-            where id = $8 and user_id = $9 and visibility = 'private'`,
+          `update public.prompt_templates set title=$1, description=$2, category=$3, template=$4, variables=$5, language=$6, tags=$7, visibility=$8
+            where id = $9 and user_id = $10 and visibility in ('private', 'public')`,
           [...cols, id, userId],
         )
       ).rowCount,
@@ -274,8 +275,8 @@ export async function savePromptTemplate(_prev: ActionState, formData: FormData)
   } else {
     const result = await attempt(t, "prompt.insert", (tx, userId) =>
       tx.query(
-        `insert into public.prompt_templates (user_id, visibility, title, description, category, template, variables, language, tags)
-         values ($8, 'private', $1, $2, $3, $4, $5, $6, $7)`,
+        `insert into public.prompt_templates (user_id, title, description, category, template, variables, language, tags, visibility)
+         values ($9, $1, $2, $3, $4, $5, $6, $7, $8)`,
         [...cols, userId],
       ),
     );
@@ -289,7 +290,7 @@ export async function deletePromptTemplate(id: string): Promise<MutationResult> 
   const { t } = await getActionT();
   if (!idSchema.safeParse(id).success) return { ok: false, error: t.actions.invalidItem };
   const result = await attempt(t, "prompt.delete", async (tx, userId) =>
-    (await tx.query("delete from public.prompt_templates where id = $1 and user_id = $2 and visibility = 'private'", [id, userId])).rowCount,
+    (await tx.query("delete from public.prompt_templates where id = $1 and user_id = $2 and visibility in ('private', 'public')", [id, userId])).rowCount,
   );
   if (!result.ok) return result;
   if (!result.value) return { ok: false, error: t.actions.ownTemplatesOnly };
@@ -301,11 +302,17 @@ export async function deletePromptTemplate(id: string): Promise<MutationResult> 
 
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { t } = await getActionT();
-  const values = textFields(formData, ["displayName", "locale"]);
+  const values = textFields(formData, ["displayName", "username", "bio", "locale"]);
   const parsed = profileSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
   const result = await attempt(t, "profile.update", (tx, userId) =>
-    tx.query("update public.profiles set display_name = $1, locale = $2 where id = $3", [parsed.data.displayName, parsed.data.locale, userId]),
+    tx.query("update public.profiles set display_name = $1, username = $2, bio = $3, locale = $4 where id = $5", [
+      parsed.data.displayName,
+      parsed.data.username,
+      parsed.data.bio ?? null,
+      parsed.data.locale,
+      userId,
+    ]),
   );
   if (!result.ok) return failure(result.error, values);
   (await cookies()).set(LOCALE_COOKIE, parsed.data.locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });

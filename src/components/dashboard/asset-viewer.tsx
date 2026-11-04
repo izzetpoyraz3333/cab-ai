@@ -1,10 +1,14 @@
 import { AlertTriangle } from "lucide-react";
 import { CampaignResult } from "@/components/campaigns/campaign-result";
+import { BrandCheckReport } from "@/components/brand-check/brand-check";
+import { SceneResult } from "@/components/three-d/scene-result";
 import { VisualResult } from "@/components/visual-lab/visual-result";
 import { Alert } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
 import type { AssetType, Json } from "@/lib/db/types";
 import { campaignOutputSchema } from "@/lib/validation/campaign";
+import { brandCheckResultSchema } from "@/lib/validation/brand-check";
+import { sceneOutputSchema } from "@/lib/validation/scene3d";
 import { visualOutputSchema } from "@/lib/validation/visual";
 import type { ProjectOption } from "./asset-toolbar";
 import { assistantNoteSchema } from "@/lib/validation/assistant";
@@ -34,6 +38,14 @@ export async function AssetViewer({ asset, projects, afterDelete }: AssetViewerP
   if (asset.asset_type === "visual_prompt") {
     const parsed = visualOutputSchema.safeParse(asset.content);
     if (parsed.success) return <VisualResult {...common} content={parsed.data} />;
+  }
+  if (asset.asset_type === "scene_3d") {
+    const parsed = sceneOutputSchema.safeParse(asset.content);
+    if (parsed.success) return <SceneResult {...common} content={parsed.data} />;
+  }
+  if (asset.asset_type === "brand_check") {
+    const parsed = brandCheckResultSchema.safeParse(asset.content);
+    if (parsed.success) return <BrandCheckReport result={parsed.data} />;
   }
   if (asset.asset_type === "assistant_note") {
     const parsed = assistantNoteSchema.safeParse(asset.content);

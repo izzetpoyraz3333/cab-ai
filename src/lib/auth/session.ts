@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { asService, asUser, type RequestContext, type Tx } from "@/lib/db";
 import { sha256Hex } from "@/lib/security/crypto";
 import { readSessionToken, SESSION_IDLE_SECONDS } from "./sessions";
@@ -48,8 +49,10 @@ type SessionRow = {
  * lookup checks the token hash, expiry, idle timeout and bans. Deduplicated per request.
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  // Always touch the request so auth state is never baked into a prerendered page.
+  // Always touch the request so auth state is never baked into a prerendered page, and wait
+  // for the real request: session state is never part of a prerender or a runtime prefetch.
   await cookies();
+  await connection();
   const token = await readSessionToken();
   if (!token) return null;
 
@@ -71,8 +74,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     );
     const found = r.rows[0];
     // Sliding idle timeout, written at most every 5 minutes.
-    if (found && Date.now() - new Date(found.last_seen_at).getTime() > 5 * 60_000) {
-      await tx.query("update auth.sessions set last_seen_at = now() where id = $1", [found.session_id]);
+    if (found) {
+      await tx.query("update auth.sessions set last_seen_at = now() where id = $1 and last_seen_at < now() - interval '5 minutes'", [found.session_id]);
     }
     return found ?? null;
   });

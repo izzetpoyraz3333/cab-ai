@@ -67,3 +67,17 @@ export const campaignOutputSchema = z.object({
 });
 
 export type CampaignOutput = z.infer<typeof campaignOutputSchema>;
+
+/**
+ * Models sometimes return hashtags as one string ("#a #b #c") or without the "#".
+ * Split and normalise them before validation.
+ */
+export function normalizeCampaignOutput(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || !("hashtags" in raw) || !Array.isArray(raw.hashtags)) return raw;
+  const tags = raw.hashtags
+    .flatMap((h: unknown) => (typeof h === "string" ? h.split(/[\s,]+/) : []))
+    .map((h: string) => h.replace(/^#*/, "").replace(/[^\p{L}\p{N}_]/gu, ""))
+    .filter((h: string) => h.length > 0)
+    .map((h: string) => `#${h}`);
+  return { ...raw, hashtags: [...new Set(tags)] };
+}

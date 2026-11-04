@@ -8,9 +8,12 @@ import {
   createPasswordAccount,
   findUserByEmail,
   issueToken,
+  resetPasswordWithCode,
   resetPasswordWithToken,
   verifyCredentials,
+  verifyEmailWithCode,
 } from "@/lib/auth/accounts";
+import { CODE_TTL_MINUTES, issueEmailCode } from "@/lib/auth/email-codes";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { getSessionUser } from "@/lib/auth/session";
 import { endAllSessions, endSession, startSession } from "@/lib/auth/sessions";
@@ -19,7 +22,7 @@ import { publicEnv } from "@/lib/env/public";
 import { clearRateLimit, hitRateLimit } from "@/lib/security/rate-limit";
 import { clientIp } from "@/lib/security/request";
 import { verifyCaptcha } from "@/lib/security/turnstile";
-import { forgotPasswordSchema, loginSchema, passwordSchema, registerSchema, resetPasswordSchema } from "@/lib/validation/auth";
+import { emailSchema, forgotPasswordSchema, loginSchema, passwordSchema, registerSchema, resetPasswordSchema } from "@/lib/validation/auth";
 import { failure, invalid, textFields, type ActionState, type MutationResult } from "./types";
 
 function link(path: string, token: string) {
@@ -28,9 +31,17 @@ function link(path: string, token: string) {
   return url.toString();
 }
 
+/** The confirmation email carries both a link and a six-digit code; either one works. */
 async function sendVerification(userId: string, email: string, locale: "en" | "tr") {
-  const token = await issueToken(userId, "email_verification");
-  await sendMail({ to: email, ...emailTemplates.verify(locale, link("/api/auth/verify", token)) });
+  const [token, code] = await Promise.all([issueToken(userId, "email_verification"), issueEmailCode(userId, "email_verification")]);
+  await sendMail({ to: email, ...emailTemplates.verify(locale, link("/api/auth/verify", token), { value: code, minutes: CODE_TTL_MINUTES.email_verification }) });
+}
+
+/** Where to enter an emailed code. The address travels in the URL only to pre-fill the form. */
+function codePage(path: "/verify-email" | "/reset-password", email: string, next?: string) {
+  const params = new URLSearchParams({ email });
+  if (next) params.set("next", next);
+  return `${path}?${params.toString()}`;
 }
 
 export async function signIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -48,7 +59,12 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 
   const result = await verifyCredentials(email, password);
   if (!result.ok) {
-    if (result.reason === "unverified") return failure(t.actions.confirmEmail, values);
+    if (result.reason === "unverified") {
+      // The password was right: send a fresh code (rate-limited) and take them to enter it.
+      const user = await findUserByEmail(email);
+      if (user && (await hitRateLimit("verifyEmailResend", email))) await sendVerification(user.id, email, user.locale === "tr" ? "tr" : "en");
+      redirect(codePage("/verify-email", email, safeRedirectPath(formData.get("next"))));
+    }
     // "banned" deliberately looks like a wrong password to avoid confirming the account.
     return failure(t.actions.badCredentials, values);
   }
@@ -77,7 +93,38 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       await sendVerification(existing.id, parsed.data.email, existing.locale === "tr" ? "tr" : "en");
     }
   }
-  return { status: "success", message: t.actions.checkInbox };
+  // Same destination either way: the code form never reveals whether the address was new.
+  redirect(codePage("/verify-email", parsed.data.email));
+}
+
+const codeFormSchema = z.object({ email: emailSchema, code: z.string().trim().regex(/^\d{6}$/, "v.code") });
+
+/** Confirm the email with the six-digit code, then sign the new account straight in. */
+export async function verifyEmailCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
+  const values = textFields(formData, ["email", "code"]);
+  const parsed = codeFormSchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
+  const ip = await clientIp();
+  const [emailOk, ipOk] = await Promise.all([hitRateLimit("emailCodePerEmail", parsed.data.email), hitRateLimit("codePerIp", ip)]);
+  if (!emailOk || !ipOk) return failure(t.actions.tooManyAttempts, values);
+  const userId = await verifyEmailWithCode(parsed.data.email, parsed.data.code);
+  if (!userId) return failure(t.codes.invalid, values);
+  await startSession(userId);
+  redirect(safeRedirectPath(formData.get("next")));
+}
+
+/** Send a new confirmation code. Always answers the same, whether or not the address needs one. */
+export async function resendVerificationCode(email: string): Promise<MutationResult> {
+  const { t } = await getActionT();
+  const parsed = emailSchema.safeParse(email);
+  if (!parsed.success) return { ok: false, error: t.codes.invalidEmail };
+  if (!(await hitRateLimit("codePerIp", await clientIp()))) return { ok: false, error: t.actions.tooManyRequests };
+  const user = await findUserByEmail(parsed.data);
+  if (user && !user.email_verified_at && (await hitRateLimit("verifyEmailResend", parsed.data))) {
+    await sendVerification(user.id, parsed.data, user.locale === "tr" ? "tr" : "en");
+  }
+  return { ok: true, data: undefined };
 }
 
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -92,10 +139,30 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
   // Same response whether or not the account exists; per-email limit silently caps emails sent.
   const user = await findUserByEmail(parsed.data.email);
   if (user && (await hitRateLimit("resetPerEmail", parsed.data.email))) {
-    const token = await issueToken(user.id, "password_reset");
-    await sendMail({ to: parsed.data.email, ...emailTemplates.reset(user.locale === "tr" ? "tr" : locale, link("/reset-password", token)) });
+    const [token, code] = await Promise.all([issueToken(user.id, "password_reset"), issueEmailCode(user.id, "password_reset")]);
+    await sendMail({
+      to: parsed.data.email,
+      ...emailTemplates.reset(user.locale === "tr" ? "tr" : locale, link("/reset-password", token), { value: code, minutes: CODE_TTL_MINUTES.password_reset }),
+    });
   }
-  return { status: "success", message: t.actions.resetSent };
+  // Everyone goes to the code form: it doesn't reveal whether the account exists.
+  redirect(codePage("/reset-password", parsed.data.email));
+}
+
+/** Reset with the emailed six-digit code instead of the link. Every session is ended. */
+export async function resetPasswordWithEmailCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getActionT();
+  const values = textFields(formData, ["email", "code"]);
+  const parsed = codeFormSchema.safeParse(values);
+  const passwords = resetPasswordSchema.safeParse({ password: formData.get("password"), confirmPassword: formData.get("confirmPassword") });
+  if (!parsed.success) return invalid(parsed.error, values, t.actions.fixFields);
+  if (!passwords.success) return invalid(passwords.error, values, t.actions.fixFields);
+  const ip = await clientIp();
+  const [emailOk, ipOk] = await Promise.all([hitRateLimit("emailCodePerEmail", parsed.data.email), hitRateLimit("codePerIp", ip)]);
+  if (!emailOk || !ipOk) return failure(t.actions.tooManyAttempts, values);
+  const userId = await resetPasswordWithCode(parsed.data.email, parsed.data.code, passwords.data.password);
+  if (!userId) return failure(t.codes.invalid, values);
+  return { status: "success", message: t.actions.passwordUpdated };
 }
 
 /** Complete a reset from the emailed link. All existing sessions are revoked. */

@@ -4,7 +4,7 @@ import { useActionState, useTransition } from "react";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { describedBy, Field, Input, Select } from "@/components/ui/form-controls";
+import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { useI18n } from "@/i18n/client";
 import { localeNames, locales } from "@/i18n/config";
@@ -12,7 +12,19 @@ import { signOutEverywhere } from "@/lib/actions/auth";
 import { updateProfile } from "@/lib/actions/workspace";
 import { idleState, type ActionState } from "@/lib/actions/types";
 
-export function ProfileForm({ displayName, email, locale }: { displayName: string; email: string; locale: string }) {
+export function ProfileForm({
+  displayName,
+  username,
+  bio,
+  email,
+  locale,
+}: {
+  displayName: string;
+  username: string;
+  bio: string;
+  email: string;
+  locale: string;
+}) {
   const { t } = useI18n();
   const s = t.settings;
   const [state, action] = useActionState(async (prev: ActionState, fd: FormData) => {
@@ -33,6 +45,20 @@ export function ProfileForm({ displayName, email, locale }: { displayName: strin
           defaultValue={state.values?.displayName ?? displayName}
           autoComplete="name"
         />
+      </Field>
+      <Field label={s.username} htmlFor="username" error={errors.username} hint={s.usernameHint}>
+        <Input
+          {...describedBy("username", errors.username, s.usernameHint)}
+          name="username"
+          maxLength={24}
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={state.values?.username ?? username}
+          autoComplete="username"
+        />
+      </Field>
+      <Field label={s.bio} htmlFor="bio" optional error={errors.bio} hint={s.bioHint}>
+        <Textarea {...describedBy("bio", errors.bio, s.bioHint)} name="bio" rows={3} maxLength={280} defaultValue={state.values?.bio ?? bio} />
       </Field>
       <Field label={s.email} htmlFor="email" hint={s.emailHint}>
         <Input {...describedBy("email", undefined, s.emailHint)} value={email} readOnly disabled />

@@ -1,4 +1,6 @@
 import "server-only";
+import { after } from "next/server";
+import { noteSignIn } from "./devices";
 import { cookies } from "next/headers";
 import { asService } from "@/lib/db";
 import { publicEnv } from "@/lib/env/public";
@@ -62,6 +64,8 @@ export async function startSession(userId: string, { aal = "aal1" }: { aal?: "aa
     await tx.query("update auth.users set last_sign_in_at = now() where id = $1", [userId]);
   });
   await writeCookie(token);
+  // New-device alert after the response is sent, so a slow mail server never delays sign-in.
+  after(() => noteSignIn(userId, ip, ua));
 }
 
 /** Upgrade the current session to aal2 after a second-factor check, rotating the token. */

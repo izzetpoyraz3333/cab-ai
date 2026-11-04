@@ -8,8 +8,10 @@ import { ChevronDown, Coins, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Card } from "@/components/ui/surfaces";
+import { appendDictation, DictateButton } from "@/components/forms/dictate-button";
 import { CancelledNotice, CostLine, GenerationErrorPanel, GenerationProgress } from "@/components/dashboard/generation-status";
 import type { ProjectOption } from "@/components/dashboard/asset-toolbar";
+import { briefPresets, type BriefPresetId } from "@/config/brief-presets";
 import { campaignObjectives, languages, platforms, tones } from "@/config/options";
 import { useGeneration } from "@/hooks/use-generation";
 import { useI18n } from "@/i18n/client";
@@ -17,7 +19,7 @@ import { campaignInputSchema, campaignOutputSchema, type CampaignFormValues, typ
 import { CampaignResult } from "./campaign-result";
 
 type CampaignStudioProps = {
-  brands: { id: string; name: string }[];
+  brands: { id: string; name: string; brand_colors?: string[] }[];
   projects: ProjectOption[];
   cost: number | null;
   remaining: number | null;
@@ -65,6 +67,23 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
     defaultValues: { ...DEFAULTS, language: locale === "tr" ? "Turkish" : "English", brandId: brands.length === 1 ? brands[0].id : "", ...initial },
   });
   const { register, handleSubmit, formState } = form;
+  function applyPreset(id: BriefPresetId) {
+    const preset = briefPresets.find((p) => p.id === id);
+    if (!preset) return;
+    const text = t.presets.items[id];
+    for (const [field, value] of [
+      ["name", text.name],
+      ["product", text.product],
+      ["audience", text.audience],
+      ["message", text.message],
+      ["objective", preset.objective],
+      ["platform", preset.platform],
+      ["tone", preset.tone],
+    ] as const)
+      form.setValue(field, value, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+  }
+  const dictate = (field: "product" | "audience" | "message", text: string) =>
+    form.setValue(field, appendDictation(form.getValues(field) ?? "", text), { shouldDirty: true });
   const errors = formState.errors;
   const pending = state.status === "pending";
 
@@ -91,6 +110,21 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
       <Card className="h-fit p-5 xl:sticky xl:top-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate aria-busy={pending}>
           <fieldset disabled={pending} className="contents">
+            <div role="group" aria-label={t.presets.title}>
+              <p className="mb-2 text-xs font-medium tracking-wide text-subtle uppercase">{t.presets.title}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {briefPresets.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.id)}
+                    className="rounded-full border border-border bg-bg-subtle px-3 py-1 text-xs text-muted transition-colors hover:border-accent/50 hover:text-text"
+                  >
+                    {t.presets.items[p.id].label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <Field label={s.name} htmlFor="name" error={err("name")}>
               <Input {...describedBy("name", err("name"))} {...register("name")} placeholder={s.namePlaceholder} maxLength={120} />
             </Field>
@@ -125,13 +159,22 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
               </Select>
             </Field>
             <Field label={s.product} htmlFor="product" error={err("product")}>
-              <Textarea {...describedBy("product", err("product"))} {...register("product")} rows={2} placeholder={s.productPlaceholder} />
+              <div className="relative">
+                <Textarea {...describedBy("product", err("product"))} {...register("product")} rows={2} placeholder={s.productPlaceholder} className="pr-10" />
+                <DictateButton className="absolute right-2 bottom-2" onText={(text) => dictate("product", text)} />
+              </div>
             </Field>
             <Field label={s.audience} htmlFor="audience" error={err("audience")}>
-              <Textarea {...describedBy("audience", err("audience"))} {...register("audience")} rows={2} placeholder={s.audiencePlaceholder} />
+              <div className="relative">
+                <Textarea {...describedBy("audience", err("audience"))} {...register("audience")} rows={2} placeholder={s.audiencePlaceholder} className="pr-10" />
+                <DictateButton className="absolute right-2 bottom-2" onText={(text) => dictate("audience", text)} />
+              </div>
             </Field>
             <Field label={s.message} htmlFor="message" error={err("message")}>
-              <Textarea {...describedBy("message", err("message"))} {...register("message")} rows={2} placeholder={s.messagePlaceholder} />
+              <div className="relative">
+                <Textarea {...describedBy("message", err("message"))} {...register("message")} rows={2} placeholder={s.messagePlaceholder} className="pr-10" />
+                <DictateButton className="absolute right-2 bottom-2" onText={(text) => dictate("message", text)} />
+              </div>
             </Field>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label={s.tone} htmlFor="tone">
@@ -247,12 +290,18 @@ export function CampaignStudio({ brands, projects, cost, remaining, configured, 
               projectId={form.getValues("projectId") || null}
               projects={projects}
               afterDelete="/dashboard/create"
+              brand={previewBrand(brands, form.getValues("brandId"))}
             />
           </div>
         )}
       </div>
     </div>
   );
+}
+
+function previewBrand(brands: CampaignStudioProps["brands"], id: string | undefined) {
+  const b = id ? brands.find((x) => x.id === id) : undefined;
+  return b ? { name: b.name, colors: b.brand_colors ?? [] } : null;
 }
 
 export function SuccessNote({ replayed, units }: { replayed: boolean; units: number }) {

@@ -1,8 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Check, Palette, Sparkles } from "lucide-react";
+import { ArrowRight, Box, Check, Palette, Sparkles } from "lucide-react";
 import { capabilityIcons } from "@/components/marketing/capability-icons";
 import { Button } from "@/components/ui/button";
+import { LiveDemo } from "@/components/marketing/live-demo";
+import { ProductTour } from "@/components/marketing/product-tour";
 import { ProductPreview } from "@/components/marketing/product-preview";
+import { SceneViewer } from "@/components/three-d/scene-viewer";
+import { showcaseScene } from "@/config/showcase-scene";
 import { Reveal } from "@/components/marketing/reveal";
 import { ComparisonTable, Faq, FinalCta, PricingGrid, SectionHeading, TrustSection } from "@/components/marketing/sections";
 import { getT } from "@/i18n/server";
@@ -14,7 +18,10 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
+      <TourSection />
+      <DemoSection />
       <Capabilities />
+      <ThreeDSection />
       <BrandDemo />
       <HowItWorks />
       <UseCases />
@@ -72,7 +79,7 @@ async function Hero() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="secondary">
-              <Link href="#product">{h.secondary}</Link>
+              <Link href="#demo">{h.secondary}</Link>
             </Button>
           </div>
           <p className="mt-5 text-xs text-subtle">{h.fineprint}</p>
@@ -80,6 +87,65 @@ async function Hero() {
         <Reveal delay={0.15} className="mx-auto mt-16 max-w-5xl">
           <ProductPreview />
           <p className="mt-4 text-center text-xs text-subtle">{h.previewCaption}</p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+async function TourSection() {
+  const { t } = await getT();
+  return (
+    <section className="px-4 py-24 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <SectionHeading eyebrow={t.tour.eyebrow} title={t.tour.title} />
+        <Reveal>
+          <ProductTour />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+async function DemoSection() {
+  const { t } = await getT();
+  const d = t.demo;
+  return (
+    <section id="demo" className="scroll-mt-20 px-4 py-24 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <SectionHeading eyebrow={d.eyebrow} title={d.title} description={d.body} />
+        <Reveal>
+          <LiveDemo />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+async function ThreeDSection() {
+  const { t } = await getT();
+  const s = t.marketing.threeD;
+  return (
+    <section className="px-4 py-24 sm:px-6">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+        <div>
+          <SectionHeading align="left" eyebrow={s.eyebrow} title={s.title} description={s.body} />
+          <ul className="-mt-6 space-y-2.5">
+            {s.points.map((p) => (
+              <li key={p} className="flex items-center gap-2.5 text-sm">
+                <Box className="size-4 text-accent-text" aria-hidden /> {p}
+              </li>
+            ))}
+          </ul>
+          <Button asChild className="mt-8">
+            <Link href="/dashboard/3d-lab">
+              {s.cta} <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+        <Reveal>
+          <SceneViewer scene={showcaseScene} title={s.sceneTitle} lazy />
+          <p className="mt-2 text-xs text-subtle">{s.caption}</p>
         </Reveal>
       </div>
     </section>

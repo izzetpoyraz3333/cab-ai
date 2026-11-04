@@ -1,32 +1,91 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { AlertCircle, Copy, KeyRound, LifeBuoy, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { AlertCircle, Copy, KeyRound, LifeBuoy, Mail, MailCheck, RotateCw, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/surfaces";
 import { useI18n } from "@/i18n/client";
 import { signOut } from "@/lib/actions/auth";
-import { startTotpEnrollment, verifyRecoveryCode, verifyTotp, type EnrollmentData } from "@/lib/actions/mfa";
+import {
+  completeEnrollment,
+  sendEmailMfaCode,
+  startTotpEnrollment,
+  verifyEmailMfa,
+  verifyRecoveryCode,
+  verifyTotp,
+  type EnrollmentData,
+} from "@/lib/actions/mfa";
+
+function SentNote({ text }: { text: string }) {
+  return (
+    <p className="flex items-start gap-2 rounded-lg bg-bg-subtle p-3 text-sm text-muted" role="status">
+      <MailCheck className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
+      <span>{text}</span>
+    </p>
+  );
+}
+
+function ResendButton({ cooldown, pending, onClick, label }: { cooldown: number; pending: boolean; onClick: () => void; label: string }) {
+  return (
+    <Button type="button" variant="ghost" size="sm" className="self-center" disabled={cooldown > 0 || pending} onClick={onClick}>
+      <RotateCw /> {cooldown > 0 ? `${label} (${cooldown})` : label}
+    </Button>
+  );
+}
 
 type MfaPanelProps = {
   /** Existing verified factor to challenge; null means the user must enroll first. */
   factorId: string | null;
+  factorType: "totp" | "email" | null;
+  email: string;
   next: string;
   stepUp: boolean;
   adminRequired: boolean;
 };
 
-export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProps) {
-  const { t } = useI18n();
+export function MfaPanel({ factorId, factorType, email, next, stepUp, adminRequired }: MfaPanelProps) {
+  const { t, fmt } = useI18n();
   const m = t.mfa;
+  const c = t.codes;
+  /** Enrolment choice: authenticator app or email codes. */
+  const [emailEnroll, setEmailEnroll] = useState(false);
+  const usesEmail = factorType === "email" || (!factorId && emailEnroll);
+  const [sent, setSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const autoSent = useRef(false);
   const [enrollment, setEnrollment] = useState<EnrollmentData | null>(null);
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [ticket, setTicket] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const activeFactor = factorId ?? enrollment?.factorId ?? null;
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
+
+  const sendCode = useCallback(() => {
+    setError(null);
+    startTransition(async () => {
+      const result = await sendEmailMfaCode();
+      if (!result.ok) return void setError(result.error);
+      setSent(true);
+      setCooldown(45);
+    });
+  }, []);
+
+  // Signing in with email codes: send the first code as soon as the page opens (client-side, so
+  // a prefetch of /mfa never sends mail).
+  useEffect(() => {
+    if (factorType !== "email" || autoSent.current) return;
+    autoSent.current = true;
+    sendCode();
+  }, [factorType, sendCode]);
 
   function begin() {
     setError(null);
@@ -37,13 +96,27 @@ export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProp
     });
   }
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeFactor) return;
+  function finish() {
+    if (!ticket) return;
     setError(null);
     startTransition(async () => {
       // On success the action redirects; a returned value means failure.
-      const result = useRecovery ? await verifyRecoveryCode({ code: code.trim(), next }) : await verifyTotp({ factorId: activeFactor, code, next });
+      const result = await completeEnrollment({ ticket, next });
+      if (result && !result.ok) setError(result.error);
+    });
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeFactor && !usesEmail) return;
+    setError(null);
+    startTransition(async () => {
+      // On success the action redirects; a returned value means failure.
+      const result = useRecovery
+        ? await verifyRecoveryCode({ code: code.trim(), next })
+        : usesEmail
+          ? await verifyEmailMfa({ code, next })
+          : await verifyTotp({ factorId: activeFactor!, code, next });
       if (!result) return;
       if (!result.ok) {
         setError(result.error);
@@ -51,6 +124,7 @@ export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProp
       } else if (result.data && "recoveryCodes" in result.data && result.data.recoveryCodes) {
         // New enrollment: show the one-time recovery codes before continuing.
         setRecoveryCodes(result.data.recoveryCodes);
+        setTicket(result.data.ticket ?? null);
       }
     });
   }
@@ -73,7 +147,7 @@ export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProp
           />
         </Field>
       ) : (
-      <Field label={m.code} htmlFor="totp">
+      <Field label={usesEmail ? c.label : m.code} htmlFor="totp">
         <Input
           id="totp"
           inputMode="numeric"
@@ -125,12 +199,16 @@ export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProp
           <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard?.writeText(recoveryCodes.join(String.fromCharCode(10)))}>
             <Copy /> {m.copyCodes}
           </Button>
-          <Button onClick={() => window.location.assign(next)}>{m.recoveryContinue}</Button>
+          <Button loading={pending} onClick={finish}>
+            {m.recoveryContinue}
+          </Button>
         </>
       ) : factorId ? (
         <>
-          <p className="text-sm text-muted">{stepUp ? m.stepUpBody : m.verifyBody}</p>
+          <p className="text-sm text-muted">{stepUp ? m.stepUpBody : usesEmail ? c.mfaBody : m.verifyBody}</p>
+          {usesEmail && !useRecovery && sent && <SentNote text={fmt(c.sentTo, { email })} />}
           {codeForm}
+          {usesEmail && !useRecovery && <ResendButton cooldown={cooldown} pending={pending} onClick={sendCode} label={c.resend} />}
           <Button
             variant="ghost"
             size="sm"
@@ -141,7 +219,25 @@ export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProp
               setError(null);
             }}
           >
-            <LifeBuoy /> {useRecovery ? t.auth.useAuthenticator : t.auth.recoveryCode}
+            <LifeBuoy /> {useRecovery ? (usesEmail ? c.useEmailCode : t.auth.useAuthenticator) : t.auth.recoveryCode}
+          </Button>
+        </>
+      ) : emailEnroll ? (
+        <>
+          <p className="text-sm text-muted">{c.enrollBody}</p>
+          {sent ? (
+            <>
+              <SentNote text={fmt(c.sentTo, { email })} />
+              {codeForm}
+              <ResendButton cooldown={cooldown} pending={pending} onClick={sendCode} label={c.resend} />
+            </>
+          ) : (
+            <Button onClick={sendCode} loading={pending}>
+              <Mail /> {c.sendCode}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="self-center" onClick={() => (setEmailEnroll(false), setSent(false), setError(null))}>
+            {c.otherMethod}
           </Button>
         </>
       ) : enrollment ? (
@@ -162,10 +258,38 @@ export function MfaPanel({ factorId, next, stepUp, adminRequired }: MfaPanelProp
         </>
       ) : (
         <>
-          <p className="text-sm text-muted">{m.enrollBody}</p>
-          <Button onClick={begin} loading={pending}>
-            <KeyRound /> {m.start}
-          </Button>
+          <p className="text-sm text-muted">{c.chooseMethod}</p>
+          <div className="grid gap-3" role="group" aria-label={c.chooseMethod}>
+            <button
+              type="button"
+              onClick={begin}
+              disabled={pending}
+              className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:border-accent/50 disabled:opacity-60"
+            >
+              <Smartphone className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">
+                  {c.methodApp} <span className="ml-1 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] text-accent-text">{c.recommended}</span>
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">{c.methodAppBody}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmailEnroll(true);
+                sendCode();
+              }}
+              disabled={pending}
+              className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:border-accent/50 disabled:opacity-60"
+            >
+              <Mail className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">{c.methodEmail}</span>
+                <span className="mt-0.5 block text-xs text-muted">{fmt(c.methodEmailBody, { email })}</span>
+              </span>
+            </button>
+          </div>
         </>
       )}
 

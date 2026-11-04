@@ -42,7 +42,7 @@ async function AssetBody({ params }: Pick<PageProps<"/[locale]/dashboard/library
         {asset.model && <Badge tone="neutral">{asset.model}</Badge>}
         {asset.brands && <Badge tone="accent">{asset.brands.name}</Badge>}
         {asset.campaigns && (
-          <Link href={`/dashboard/campaigns/${asset.campaigns.id}`} className="text-accent-text hover:underline">
+          <Link href={`/dashboard/campaigns/${asset.campaigns.id}`} className="text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text">
             {fmt(t.library.campaignLink, { title: asset.campaigns.title })}
           </Link>
         )}

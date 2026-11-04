@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { BrandImport } from "./brand-import";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Card } from "@/components/ui/surfaces";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
@@ -8,6 +9,7 @@ import { languages } from "@/config/options";
 import { useI18n } from "@/i18n/client";
 import { saveBrand } from "@/lib/actions/workspace";
 import { idleState } from "@/lib/actions/types";
+import type { BrandSuggestion } from "@/lib/brand-import/parse";
 import type { BrandRow } from "@/lib/db/types";
 
 type BrandFormProps = { brand?: BrandRow };
@@ -20,6 +22,36 @@ export function BrandForm({ brand }: BrandFormProps) {
   // Prefer echoed values (after an error) over the stored record.
   const v = (key: string, stored: string | null | undefined) => state.values?.[key] ?? stored ?? "";
   const [colors, setColors] = useState(v("brandColors", brand?.brand_colors.join(", ")));
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /** Fill empty fields from a website suggestion; returns how many were filled. */
+  function applySuggestion(s: BrandSuggestion) {
+    const form = formRef.current;
+    if (!form) return 0;
+    let filled = 0;
+    const fill = (name: string, value: string | undefined) => {
+      const el = form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      if (!el || !value || el.value.trim()) return;
+      el.value = value;
+      filled++;
+    };
+    fill("name", s.name);
+    fill("description", s.description);
+    fill("websiteUrl", s.websiteUrl);
+    fill("typography", s.typography);
+    if (!brand && s.language) {
+      const select = form.elements.namedItem("preferredLanguage") as HTMLSelectElement | null;
+      if (select && select.value !== s.language && [...select.options].some((o) => o.value === s.language)) {
+        select.value = s.language;
+        filled++;
+      }
+    }
+    if (!colors.trim() && s.colors.length) {
+      setColors(s.colors.join(", "));
+      filled++;
+    }
+    return filled;
+  }
   const swatches = colors.split(/[\s,]+/).filter((c) => /^#(?:[0-9a-f]{3}){1,2}$/i.test(c));
 
   const text = (name: string, label: string, stored: string | null | undefined, opts: { hint?: string; optional?: boolean; max?: number; rows?: number; placeholder?: string } = {}) => (
@@ -33,9 +65,10 @@ export function BrandForm({ brand }: BrandFormProps) {
   );
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form ref={formRef} action={action} className="space-y-6" noValidate>
       {brand && <input type="hidden" name="id" value={brand.id} />}
       <FormMessage state={state} />
+      <BrandImport onApply={applySuggestion} />
 
       <Card className="space-y-4 p-5 sm:p-6">
         <h2 className="text-[15px] font-semibold">{b.identity}</h2>

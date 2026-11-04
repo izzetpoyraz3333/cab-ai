@@ -132,3 +132,67 @@ describe("prompt templates", () => {
     expect(fillTemplate("{{x}}", { x: "y".repeat(1000) }).text).toHaveLength(500);
   });
 });
+
+describe("model output repair", () => {
+  it("fitToSchema trims overflow but never invents missing data", async () => {
+    const { fitToSchema } = await import("@/lib/ai/json-schema");
+    const schema = z.object({ list: z.array(z.string().min(1).max(5)).max(2), nested: z.object({ s: z.string().max(4) }) });
+    expect(fitToSchema({ list: ["abcdefgh", "", "ok", "x"], nested: { s: "toolong" } }, schema)).toEqual({ list: ["abcde", "ok"], nested: { s: "tool" } });
+    expect(schema.safeParse(fitToSchema({ list: [] }, schema)).success).toBe(false);
+  });
+
+  it("normalizeCampaignOutput splits and cleans hashtags", async () => {
+    const { normalizeCampaignOutput } = await import("@/lib/validation/campaign");
+    expect(normalizeCampaignOutput({ hashtags: ["#kahve #TazeKahve, abonelik", "#kahve", "##çay!"] })).toEqual({
+      hashtags: ["#kahve", "#TazeKahve", "#abonelik", "#çay"],
+    });
+    expect(normalizeCampaignOutput(null)).toBeNull();
+  });
+
+  it("a real-world overflowing campaign answer now validates", async () => {
+    const { fitToSchema } = await import("@/lib/ai/json-schema");
+    const { normalizeCampaignOutput } = await import("@/lib/validation/campaign");
+    const answer = {
+      summary: "s",
+      concept: { name: "n", description: "d" },
+      headlines: ["h1", "h2", "h3"],
+      primaryTexts: ["p1", "p2"],
+      callsToAction: ["Buy"],
+      audienceMessaging: [{ segment: "a", message: "m" }],
+      platformAdaptations: [{ platform: "Instagram", copy: "c", notes: "" }],
+      creativeDirection: { visualStyle: "v", imageIdeas: ["i"], colorNotes: "" },
+      hashtags: ["#" + "uzun".repeat(20) + " #kahve"],
+    };
+    expect(campaignOutputSchema.safeParse(answer).success).toBe(false);
+    const repaired = campaignOutputSchema.safeParse(fitToSchema(normalizeCampaignOutput(answer), campaignOutputSchema));
+    expect(repaired.success).toBe(true);
+  });
+});
+
+describe("provider JSON schema for tuples", () => {
+  it("turns z.tuple into an array of the element type (Gemini rejects items:false)", async () => {
+    const schema = z.object({ v: z.tuple([z.number(), z.number(), z.number()]), mixed: z.tuple([z.string(), z.number()]) });
+    const json = toProviderJsonSchema(schema) as { properties: Record<string, Record<string, unknown>> };
+    expect(json.properties.v).toEqual({ type: "array", items: { type: "number" }, minItems: 3, maxItems: 3 });
+    expect(json.properties.mixed.items).toEqual({ anyOf: [{ type: "string" }, { type: "number" }] });
+    expect(JSON.stringify(json)).not.toContain("prefixItems");
+    expect(JSON.stringify(json)).not.toContain('"items":false');
+  });
+
+  it("the 3D scene schema has no tuple artefacts", async () => {
+    const { sceneOutputSchema } = await import("@/lib/validation/scene3d");
+    const text = JSON.stringify(toProviderJsonSchema(sceneOutputSchema));
+    expect(text).not.toContain('"items":false');
+    expect(text).not.toContain("prefixItems");
+  });
+});
+
+describe("provider schema without bounds", () => {
+  it("drops ranges and lengths but keeps field names that look like keywords", () => {
+    const schema = z.object({ maximum: z.number().min(0).max(5), list: z.array(z.string()).min(1).max(3) });
+    const json = toProviderJsonSchema(schema, { bounds: false }) as { properties: Record<string, Record<string, unknown>> };
+    expect(Object.keys(json.properties)).toEqual(["maximum", "list"]);
+    expect(json.properties.maximum).toEqual({ type: "number" });
+    expect(json.properties.list).toEqual({ type: "array", items: { type: "string" } });
+  });
+});

@@ -6,10 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/surfaces";
 import type { ActionState } from "@/lib/actions/types";
 
-export function SubmitButton({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SubmitButton({
+  children,
+  className,
+  variant,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  variant?: React.ComponentProps<typeof Button>["variant"];
+}) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" loading={pending} className={className}>
+    <Button type="submit" loading={pending} className={className} variant={variant}>
       {children}
     </Button>
   );

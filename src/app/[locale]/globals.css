@@ -17,10 +17,12 @@
 
   --text: #f5f5fa;
   --text-muted: #9698ad;
-  --text-subtle: #6e7088;
+  /* Tuned for WCAG AA (4.5:1) on every surface, checked by tests/e2e/a11y.spec.ts. */
+  --text-subtle: #8a8ca2;
 
-  --accent: #8b5cf6;
-  --accent-hover: #9b72f8;
+  /* Solid accent carries white text: 5.7:1. */
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
   --accent-soft: rgb(139 92 246 / 0.14);
   --accent-text: #c4b5fd;
   --highlight: #a78bfa;
@@ -33,6 +35,8 @@
   --warning-soft: rgb(251 191 36 / 0.12);
   --danger: #f87171;
   --danger-soft: rgb(248 113 113 / 0.12);
+  /* Solid danger fill carrying white text (4.8:1). */
+  --danger-strong: #dc2626;
 
   --ring: #a78bfa;
 
@@ -64,6 +68,7 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-strong: var(--danger-strong);
   --color-ring: var(--ring);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -135,6 +140,17 @@
   .bg-grid {
     background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
     background-size: 22px 22px;
+  }
+
+  /* Timer bar under the active product-tour tab; duration set inline. */
+  .tour-progress {
+    animation-name: tour-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+    transform: scaleX(0);
+  }
+  @keyframes tour-progress {
+    to { transform: scaleX(1); }
   }
 
   .text-gradient {

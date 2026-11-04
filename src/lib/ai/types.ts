@@ -10,6 +10,12 @@ export type StructuredRequest<T> = {
   schema: z.ZodType<T>;
   temperature?: number;
   maxOutputTokens?: number;
+  /** Repair known quirks of a raw model answer before validation (e.g. split hashtags). */
+  normalize?: (raw: unknown) => unknown;
+  /** Send numeric ranges and array lengths to the provider (default true); see toProviderJsonSchema. */
+  providerBounds?: boolean;
+  /** Per-model time limit for this request; short answers should give up on a stuck model sooner. */
+  perModelTimeoutMs?: number;
   signal?: AbortSignal;
 };
 

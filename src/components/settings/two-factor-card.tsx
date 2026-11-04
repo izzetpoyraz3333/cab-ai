@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,8 +10,9 @@ import { Badge } from "@/components/ui/surfaces";
 import { useI18n } from "@/i18n/client";
 import { disableTotp } from "@/lib/actions/mfa";
 
-export function TwoFactorCard({ enrolled, isAdmin }: { enrolled: boolean; isAdmin: boolean }) {
+export function TwoFactorCard({ enrolled, method, isAdmin }: { enrolled: boolean; method: "totp" | "email" | null; isAdmin: boolean }) {
   const { t } = useI18n();
+  const router = useRouter();
   const s = t.settings;
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -21,6 +23,8 @@ export function TwoFactorCard({ enrolled, isAdmin }: { enrolled: boolean; isAdmi
             {s.twoFactor} {enrolled ? <Badge tone="success">{t.admin.mfaOn}</Badge> : <Badge tone="warning">{t.admin.mfaOff}</Badge>}
           </p>
           <p className="mt-1 text-sm text-muted">{enrolled ? s.twoFactorOn : s.twoFactorOff}</p>
+          {enrolled && method && <p className="mt-1 text-xs text-subtle">{method === "email" ? t.codes.methodInUseEmail : t.codes.methodInUseApp}</p>}
+          {!enrolled && <p className="mt-1 text-xs text-subtle">{t.codes.methodsHint}</p>}
           {enrolled && isAdmin && <p className="mt-1 text-xs text-subtle">{s.adminCannotDisable}</p>}
         </div>
       </div>
@@ -39,7 +43,7 @@ export function TwoFactorCard({ enrolled, isAdmin }: { enrolled: boolean; isAdmi
                 return false;
               }
               toast.success(s.disabledToast);
-              window.location.reload();
+              router.refresh();
             }}
           />
         )

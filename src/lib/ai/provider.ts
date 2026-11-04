@@ -14,6 +14,7 @@ export function describeTextProvider() {
   return {
     provider: "gemini",
     model: env.GEMINI_MODEL,
+    fallbackModels: env.GEMINI_FALLBACK_MODELS,
     configured: Boolean(env.GEMINI_API_KEY),
     timeoutMs: env.AI_TIMEOUT_MS,
   };
@@ -25,7 +26,11 @@ let instance: TextProvider | undefined;
 export function getTextProvider(): TextProvider {
   const env = getServerEnv();
   if (!env.GEMINI_API_KEY) throw new GenerationError("ai_not_configured");
-  instance ??= new GeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, timeoutMs: env.AI_TIMEOUT_MS });
+  instance ??= new GeminiProvider({
+    apiKey: env.GEMINI_API_KEY,
+    models: [env.GEMINI_MODEL, ...env.GEMINI_FALLBACK_MODELS],
+    timeoutMs: env.AI_TIMEOUT_MS,
+  });
   return instance;
 }
 

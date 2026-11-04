@@ -1,5 +1,11 @@
 import {
   BarChart3,
+  Bell,
+  Bookmark,
+  CalendarDays,
+  Box,
+  Flag,
+  Globe,
   Bot,
   Building2,
   CreditCard,
@@ -12,6 +18,7 @@ import {
   Palette,
   ScrollText,
   Settings,
+  Trophy,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -35,6 +42,8 @@ export const appNavigation: NavGroup[] = [
     items: [
       { key: "overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
       { key: "assistant", href: "/dashboard/assistant", icon: Bot },
+      { key: "community", href: "/community", icon: Globe },
+      { key: "notifications", href: "/dashboard/notifications", icon: Bell },
     ],
   },
   {
@@ -42,6 +51,8 @@ export const appNavigation: NavGroup[] = [
     items: [
       { key: "campaignStudio", href: "/dashboard/create", icon: Sparkles },
       { key: "visualLab", href: "/dashboard/visual-lab", icon: Wand2 },
+      { key: "threeDLab", href: "/dashboard/3d-lab", icon: Box },
+      { key: "brandCheck", href: "/dashboard/brand-check", icon: ShieldCheck },
       { key: "promptLibrary", href: "/dashboard/prompts", icon: ScrollText },
     ],
   },
@@ -49,10 +60,12 @@ export const appNavigation: NavGroup[] = [
     key: "organize",
     items: [
       { key: "campaigns", href: "/dashboard/campaigns", icon: Megaphone },
+      { key: "calendar", href: "/dashboard/calendar", icon: CalendarDays },
       { key: "projects", href: "/dashboard/projects", icon: FolderKanban },
       { key: "brands", href: "/dashboard/brand", icon: Palette },
       { key: "library", href: "/dashboard/library", icon: Library },
       { key: "favorites", href: "/dashboard/favorites", icon: Star },
+      { key: "collections", href: "/dashboard/collections", icon: Bookmark },
       { key: "history", href: "/dashboard/history", icon: History },
     ],
   },
@@ -73,6 +86,8 @@ export const adminNavigation: NavGroup[] = [
       { key: "overview", href: "/admin", icon: Shield, exact: true },
       { key: "users", href: "/admin/users", icon: Users },
       { key: "security", href: "/admin/security", icon: ShieldCheck },
+      { key: "moderation", href: "/admin/moderation", icon: Flag },
+      { key: "challenges", href: "/admin/challenges", icon: Trophy },
       { key: "usage", href: "/admin/usage", icon: BarChart3 },
       { key: "projects", href: "/admin/projects", icon: FolderKanban },
       { key: "aiProviders", href: "/admin/ai-providers", icon: Bot },
@@ -85,6 +100,7 @@ export const adminNavigation: NavGroup[] = [
 export const marketingNavigation = [
   { key: "product", href: "/#product" },
   { key: "features", href: "/features" },
+  { key: "community", href: "/community" },
   { key: "pricing", href: "/pricing" },
   { key: "about", href: "/about" },
 ] as const;

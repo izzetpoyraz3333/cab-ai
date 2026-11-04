@@ -164,7 +164,7 @@ export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
   );
 }
 
-function NewPasswordFields({ errors }: { errors: Record<string, string | undefined> }) {
+export function NewPasswordFields({ errors }: { errors: Record<string, string | undefined> }) {
   const { t } = useI18n();
   return (
     <>

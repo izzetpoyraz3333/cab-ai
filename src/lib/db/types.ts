@@ -50,6 +50,13 @@ export type ProfileRow = {
   locale: "en" | "tr";
   plan_id: string;
   is_suspended: boolean;
+  username: string;
+  bio: string | null;
+  follower_count: number;
+  following_count: number;
+  /** Weekly digest email (opt-in). */
+  digest_opt_in: boolean;
+  digest_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -72,6 +79,7 @@ export type BrandRow = {
   forbidden_phrases: string[];
   products: string | null;
   website_url: string | null;
+  logo_file: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -103,7 +111,7 @@ export type CampaignRow = {
   updated_at: string;
 };
 
-export type AssetType = "campaign" | "visual_prompt" | "assistant_note" | "text";
+export type AssetType = "campaign" | "visual_prompt" | "assistant_note" | "text" | "scene_3d" | "brand_check";
 
 export type GeneratedAssetRow = {
   id: string;
@@ -133,10 +141,99 @@ export type PromptTemplateRow = {
   variables: string[];
   language: string;
   tags: string[];
-  visibility: "private" | "system";
+  visibility: "private" | "public" | "system";
+  like_count: number;
+  fork_count: number;
+  comment_count: number;
+  source_template_id: string | null;
+  published_at: string | null;
+  hidden_at: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Public author data (the `profile_cards` view — never includes email). */
+export type ProfileCard = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  follower_count: number;
+  following_count: number;
+  created_at: string;
+};
+
+export type PostKind = "campaign" | "visual_prompt" | "scene_3d";
+
+export type CommunityPostRow = {
+  id: string;
+  user_id: string;
+  source_asset_id: string | null;
+  kind: PostKind;
+  title: string;
+  caption: string | null;
+  content: Json;
+  tags: string[];
+  like_count: number;
+  comment_count: number;
+  hidden_at: string | null;
+  /** Set when the post was entered into a challenge (once, at publish time). */
+  challenge_id: string | null;
+  /** Shown first on the author's profile (max three). */
+  pinned: boolean;
+  created_at: string;
+};
+
+export type ChallengeKind = "any" | PostKind;
+
+export type ChallengeRow = {
+  id: string;
+  title_en: string;
+  title_tr: string;
+  body_en: string;
+  body_tr: string;
+  kind: ChallengeKind;
+  starts_at: string;
+  ends_at: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+/** Presentation link for a campaign; the token is the URL secret. */
+export type ShareLinkRow = {
+  token: string;
+  asset_id: string;
+  user_id: string;
+  view_count: number;
+  created_at: string;
+};
+
+export type CommentRow = {
+  id: string;
+  user_id: string;
+  target_type: "post" | "prompt";
+  target_id: string;
+  body: string;
+  hidden_at: string | null;
+  created_at: string;
+};
+
+export type NotificationType = "prompt_like" | "post_like" | "prompt_comment" | "post_comment" | "follow" | "prompt_fork";
+
+export type NotificationRow = {
+  id: number;
+  user_id: string;
+  actor_id: string | null;
+  type: NotificationType;
+  target_type: "prompt" | "post" | "user" | null;
+  target_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type ReportReason = "spam" | "abuse" | "sexual" | "copyright" | "other";
+export type ReportTarget = "prompt" | "post" | "comment" | "user";
 
 export type ContactMessageRow = {
   id: string;

@@ -23,16 +23,27 @@ const serverSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().min(10).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(10).optional(),
   TURNSTILE_SECRET_KEY: z.string().min(10).optional(),
+  // Shared secret for POST /api/cron/* (weekly digest). Unset = the endpoint is disabled.
+  CRON_SECRET: z.string().min(24, "must be at least 24 characters").optional(),
   // --- email
   SMTP_URL: z.string().regex(/^smtps?:\/\//, "must be an smtp:// or smtps:// URL").optional(),
   MAIL_FROM: z.string().min(3).default("VYRA AI <no-reply@localhost>"),
+  // Development/test only: without SMTP, also write each email as JSON into this folder
+  // (the E2E suite reads sign-in codes from it). Ignored whenever SMTP_URL is set.
+  MAIL_OUTBOX_DIR: z.string().min(1).optional(),
   // --- AI
   GEMINI_API_KEY: z.string().min(10).optional(),
   GEMINI_MODEL: z
     .string()
     .regex(/^[a-z0-9][a-z0-9.\-]{2,63}$/i, "Model id may only contain letters, digits, dots and dashes")
     .default(aiConfig.gemini.defaultModel),
-  AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(120_000).default(aiConfig.defaultTimeoutMs),
+  // Comma-separated, tried in order after GEMINI_MODEL. "none" disables fallbacks.
+  GEMINI_FALLBACK_MODELS: z
+    .string()
+    .regex(/^(none|[a-z0-9][a-z0-9.\-]{2,63}(\s*,\s*[a-z0-9][a-z0-9.\-]{2,63})*)$/i, "Comma-separated model ids, or none")
+    .optional()
+    .transform((v) => (v === undefined ? [...aiConfig.gemini.fallbackModels] : v === "none" ? [] : v.split(",").map((m) => m.trim()))),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(180_000).default(aiConfig.defaultTimeoutMs),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;

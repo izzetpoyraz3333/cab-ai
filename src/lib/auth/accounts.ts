@@ -1,6 +1,7 @@
 import "server-only";
 import { asService, pgErrorCode, type Tx } from "@/lib/db";
 import { dummyPasswordHash, hashPassword, randomToken, sha256Hex, verifyPassword } from "@/lib/security/crypto";
+import { consumeEmailCode } from "./email-codes";
 
 /*
  * Account operations. All run with the service role because they act before (or while
@@ -156,5 +157,35 @@ export async function upsertGoogleAccount(profile: GoogleProfile): Promise<{ use
     }
     const ban = await tx.query<{ banned: boolean }>("select (banned_until is not null and banned_until > now()) as banned from auth.users where id = $1", [userId]);
     return { userId, banned: ban.rows[0]?.banned ?? false };
+  });
+}
+
+/** Confirm an email address with the six-digit code from the verification email. Returns the user id. */
+export async function verifyEmailWithCode(email: string, code: string): Promise<string | null> {
+  return asService(async (tx) => {
+    const r = await tx.query<{ id: string }>("select id from auth.users where email = $1 and email_verified_at is null", [email]);
+    const userId = r.rows[0]?.id;
+    if (!userId || !(await consumeEmailCode(tx, userId, "email_verification", code))) return null;
+    await tx.query("update auth.users set email_verified_at = now() where id = $1", [userId]);
+    // The emailed link for the same address is no longer needed.
+    await tx.query("delete from auth.one_time_tokens where user_id = $1 and purpose = 'email_verification'", [userId]);
+    return userId;
+  });
+}
+
+/** Reset the password with the emailed code (same effects as the link: every session ends). */
+export async function resetPasswordWithCode(email: string, code: string, newPassword: string): Promise<string | null> {
+  const hash = await hashPassword(newPassword);
+  return asService(async (tx) => {
+    const r = await tx.query<{ id: string }>("select id from auth.users where email = $1", [email]);
+    const userId = r.rows[0]?.id;
+    if (!userId || !(await consumeEmailCode(tx, userId, "password_reset", code))) return null;
+    await tx.query("update auth.users set password_hash = $1, email_verified_at = coalesce(email_verified_at, now()), updated_at = now() where id = $2", [
+      hash,
+      userId,
+    ]);
+    await tx.query("delete from auth.one_time_tokens where user_id = $1 and purpose = 'password_reset'", [userId]);
+    await tx.query("delete from auth.sessions where user_id = $1", [userId]);
+    return userId;
   });
 }

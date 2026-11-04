@@ -189,3 +189,117 @@ export async function updateFeature(id: string, input: z.input<typeof featureUpd
   refresh();
   return { ok: true, data: undefined };
 }
+
+// ---------------------------------------------------------------- community moderation (step-up)
+
+const MODERATED = {
+  prompt: "public.prompt_templates",
+  post: "public.community_posts",
+  comment: "public.comments",
+} as const;
+const reportDecision = z.object({ reportId: z.uuid(), decision: z.enum(["hide", "dismiss"]) });
+const moderationTarget = z.object({ targetType: z.enum(["prompt", "post", "comment"]), targetId: z.uuid() });
+
+/**
+ * Act on a report. "hide" removes the content from every public view (reversible) — or, for a
+ * reported user, suspends the account — and closes every open report on the same target.
+ */
+export async function resolveReport(input: z.input<typeof reportDecision>): Promise<MutationResult> {
+  const { t } = await getActionT();
+  const actor = await requireAdmin({ fresh: true, next: "/admin/moderation" });
+  const parsed = reportDecision.safeParse(input);
+  if (!parsed.success) return { ok: false, error: t.actions.adminInvalid };
+  const done = await asService(async (tx) => {
+    const report = await one<{ target_type: "prompt" | "post" | "comment" | "user"; target_id: string; status: string }>(
+      tx,
+      "select target_type, target_id, status from public.reports where id = $1 for update",
+      [parsed.data.reportId],
+    );
+    if (!report || report.status !== "open") return false;
+    if (parsed.data.decision === "hide") {
+      if (report.target_type === "user") {
+        if (report.target_id === actor.id) return false;
+        await tx.query("update public.profiles set is_suspended = true where id = $1", [report.target_id]);
+      } else {
+        // Table names come from a fixed map, never from input.
+        await tx.query(`update ${MODERATED[report.target_type]} set hidden_at = coalesce(hidden_at, now()) where id = $1`, [report.target_id]);
+      }
+    }
+    await tx.query(
+      "update public.reports set status = $1, resolved_by = $2, resolved_at = now() where target_type = $3 and target_id = $4 and status = 'open'",
+      [parsed.data.decision === "hide" ? "actioned" : "dismissed", actor.id, report.target_type, report.target_id],
+    );
+    await audit(tx, actor.id, parsed.data.decision === "hide" ? "community.hide" : "community.dismiss", report.target_type, report.target_id, {
+      report_id: parsed.data.reportId,
+    });
+    return true;
+  });
+  if (!done) return { ok: false, error: t.actions.adminUpdateFailed };
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+/** Undo a hide. */
+export async function restoreContent(input: z.input<typeof moderationTarget>): Promise<MutationResult> {
+  const { t } = await getActionT();
+  const actor = await requireAdmin({ fresh: true, next: "/admin/moderation" });
+  const parsed = moderationTarget.safeParse(input);
+  if (!parsed.success) return { ok: false, error: t.actions.adminInvalid };
+  const changed = await asService(async (tx) => {
+    const r = await tx.query(`update ${MODERATED[parsed.data.targetType]} set hidden_at = null where id = $1 and hidden_at is not null`, [parsed.data.targetId]);
+    if (r.rowCount) await audit(tx, actor.id, "community.restore", parsed.data.targetType, parsed.data.targetId);
+    return r.rowCount > 0;
+  });
+  if (!changed) return { ok: false, error: t.actions.adminUpdateFailed };
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+// ---------------------------------------------------------------- challenges
+
+const challengeInput = z.object({
+  titleEn: z.string().trim().min(3).max(100),
+  titleTr: z.string().trim().min(3).max(100),
+  bodyEn: z.string().trim().min(10).max(600),
+  bodyTr: z.string().trim().min(10).max(600),
+  kind: z.enum(["any", "campaign", "visual_prompt", "scene_3d"]),
+  /** Calendar day (UTC) the challenge opens. */
+  startsOn: z.iso.date(),
+  days: z.coerce.number().int().min(1).max(60),
+});
+
+export async function createChallenge(input: z.input<typeof challengeInput>): Promise<MutationResult<{ id: string }>> {
+  const { t } = await getActionT();
+  const actor = await requireAdmin({ next: "/admin/challenges" });
+  const parsed = challengeInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: t.actions.adminInvalid };
+  const v = parsed.data;
+  const created = await asService(async (tx) => {
+    const row = await one<{ id: string }>(
+      tx,
+      `insert into public.challenges (title_en, title_tr, body_en, body_tr, kind, starts_at, ends_at, created_by)
+       values ($1, $2, $3, $4, $5, $6::date, $6::date + make_interval(days => $7), $8) returning id`,
+      [v.titleEn, v.titleTr, v.bodyEn, v.bodyTr, v.kind, v.startsOn, v.days, actor.id],
+    );
+    if (row) await audit(tx, actor.id, "challenge.create", "challenge", row.id, { title: v.titleEn, kind: v.kind, starts_on: v.startsOn, days: v.days });
+    return row;
+  });
+  if (!created) return { ok: false, error: t.actions.adminUpdateFailed };
+  refresh();
+  return { ok: true, data: created };
+}
+
+/** Delete a challenge. Its entries stay published; they just leave the challenge. */
+export async function deleteChallenge(id: string): Promise<MutationResult> {
+  const { t } = await getActionT();
+  const actor = await requireAdmin({ fresh: true, next: "/admin/challenges" });
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: t.actions.adminInvalid };
+  const removed = await asService(async (tx) => {
+    const r = await tx.query<{ title_en: string }>("delete from public.challenges where id = $1 returning title_en", [id]);
+    if (r.rowCount) await audit(tx, actor.id, "challenge.delete", "challenge", id, { title: r.rows[0].title_en });
+    return r.rowCount > 0;
+  });
+  if (!removed) return { ok: false, error: t.actions.adminUpdateFailed };
+  refresh();
+  return { ok: true, data: undefined };
+}
