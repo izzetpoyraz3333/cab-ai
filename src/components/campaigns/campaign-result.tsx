@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Pencil, X } from "lucide-react";
+import Link from "next/link";
+import { Check, ImagePlus, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -11,6 +12,7 @@ import { AssetToolbar, type ProjectOption } from "@/components/dashboard/asset-t
 import { AdPreviews, type PreviewBrand } from "./ad-previews";
 import { LocalizeCampaignButton } from "./localize-dialog";
 import { ShareLinkButton } from "./share-link-dialog";
+import { PollButton } from "@/components/polls/poll-dialog";
 import { useI18n } from "@/i18n/client";
 import { campaignToText } from "@/lib/ai/prompts/campaign";
 import { updateAssetContent } from "@/lib/actions/workspace";
@@ -109,6 +111,12 @@ export function CampaignResult({ assetId, title, content, isFavorite, projectId,
         <div className="-mt-2 flex flex-wrap gap-2">
           <LocalizeCampaignButton assetId={assetId} />
           <ShareLinkButton assetId={assetId} />
+          <PollButton assetId={assetId} headlines={saved.headlines} />
+          <Button asChild variant="secondary" size="sm">
+            <Link href={`/dashboard/designer?asset=${assetId}`}>
+              <ImagePlus /> {t.designer.open}
+            </Link>
+          </Button>
         </div>
       )}
 

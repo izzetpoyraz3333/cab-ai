@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Megaphone, Plus } from "lucide-react";
+import { Columns3, Megaphone, Plus } from "lucide-react";
 import { ListSkeleton } from "@/components/dashboard/page-skeleton";
 import { Pagination } from "@/components/dashboard/pagination";
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,18 @@ export default async function CampaignsPage(props: PageProps<"/[locale]/dashboar
         title={t.campaigns.title}
         description={t.campaigns.description}
         actions={
-          <Button asChild>
-            <Link href="/dashboard/create">
-              <Plus /> {t.campaigns.newCampaign}
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="secondary">
+              <Link href="/dashboard/campaigns/board">
+                <Columns3 /> {t.board.open}
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/create">
+                <Plus /> {t.campaigns.newCampaign}
+              </Link>
+            </Button>
+          </>
         }
       />
       <Suspense fallback={<ListSkeleton />}>

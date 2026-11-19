@@ -6,12 +6,13 @@ const TABS = [
   { id: "showcase", href: "/community" },
   { id: "prompts", href: "/community/prompts" },
   { id: "challenges", href: "/community/challenges" },
+  { id: "search", href: "/community/search" },
 ] as const;
 
 /** Section tabs shared by the community pages. */
 export async function CommunityNav({ current }: { current: (typeof TABS)[number]["id"] }) {
   const { t } = await getT();
-  const labels = { showcase: t.community.showcase, prompts: t.community.prompts, challenges: t.challenges.tab };
+  const labels = { showcase: t.community.showcase, prompts: t.community.prompts, challenges: t.challenges.tab, search: t.search.tab };
   return (
     <nav aria-label={t.community.title} className="mb-8 flex flex-wrap justify-center gap-2">
       {TABS.map((tab) => (

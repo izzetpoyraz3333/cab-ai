@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/surfaces";
 import { useI18n } from "@/i18n/client";
+import { clearPrivateOfflineCopies } from "@/components/layout/service-worker";
 import { signOut } from "@/lib/actions/auth";
 import {
   completeEnrollment,
@@ -293,7 +294,7 @@ export function MfaPanel({ factorId, factorType, email, next, stepUp, adminRequi
         </>
       )}
 
-      <Button variant="ghost" size="sm" className="self-center text-subtle" onClick={() => void signOut()}>
+      <Button variant="ghost" size="sm" className="self-center text-subtle" onClick={() => void clearPrivateOfflineCopies().then(() => signOut())}>
         {m.signOutInstead}
       </Button>
     </div>

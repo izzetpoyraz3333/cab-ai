@@ -71,6 +71,10 @@ Functions: `auth.uid()`, `auth.jwt()`, `auth.hit_rate_limit(key, limit, window_s
 | `community_posts.challenge_id` | Entry into a challenge, set once at publish time (insert-only column grant) | trigger `check_challenge_entry`: challenge open and format matches; unique `(challenge_id, user_id)` = one entry per member |
 | `profiles.digest_opt_in`, `digest_sent_at` | Weekly digest consent (off by default) and last send | owner updates `digest_opt_in` only; `digest_sent_at` written by the server |
 | `community_posts.pinned` | Shown first on the author profile | owner updates; trigger `enforce_pin_limit` allows at most three |
+| `share_feedback` | Client comments (per slide 1–7) and approvals on a share link; ≤ 200 per link; deleted with the link | owner reads/deletes; visitors write through `share_feedback_add()` and read through `share_feedback_list()` |
+| `polls`, `poll_votes` | Headline polls (2–8 options, ≤ 100 per user) and one vote per voter hash (changeable) | owner manages polls; no grants on votes — visitors vote through `poll_vote()` and read counts through `poll_public()` |
+| `brand_guides` | Shareable brand guide link (token, view count), one per brand | owner creates/revokes; visitors read through `brand_guide()` |
+| `campaigns.workflow_stage` | Board column: draft, review, approved, published | owner updates |
 | `share_links` | Presentation link for one of the owner's **campaigns**: random 32-hex `token`, `view_count` | read/delete own; insert own campaigns only (only `asset_id` is writable); visitors read through `shared_campaign(token)` |
 
 Functions: `is_active_author(uuid)`, `recent_like_counts(target, days)` (counts only — likes stay

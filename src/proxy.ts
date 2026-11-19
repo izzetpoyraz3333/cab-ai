@@ -63,6 +63,6 @@ function setLocaleCookie(response: NextResponse, locale: Locale) {
 export const config = {
   matcher: [
     // Pages and server actions. API routes (incl. /api/auth/*) and uploaded media are not localized.
-    "/((?!api/|media/|_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/((?!api/|media/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };

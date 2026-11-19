@@ -49,9 +49,9 @@ async function PromptBody({ params }: Pick<PageProps<"/[locale]/community/prompt
         <Badge tone="neutral">{(t.options.promptCategories as Record<string, string>)[prompt.category] ?? prompt.category}</Badge>
         <Badge tone="neutral">{(t.options.languages as Record<string, string>)[prompt.language] ?? prompt.language}</Badge>
         {prompt.tags.map((tag) => (
-          <Badge key={tag} tone="info">
-            #{tag}
-          </Badge>
+          <Link key={tag} href={`/community/tags/${encodeURIComponent(tag)}`} className="rounded-md focus-visible:outline-2 focus-visible:outline-ring">
+            <Badge tone="info" className="hover:brightness-125">#{tag}</Badge>
+          </Link>
         ))}
       </div>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight">{prompt.title}</h1>

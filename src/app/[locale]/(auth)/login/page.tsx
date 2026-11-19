@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { LoginForm } from "@/components/auth/auth-forms";
 import { AuthConfigNotice, AuthHeading } from "@/components/auth/auth-shell";
+import { ClearPrivateOfflineCopies } from "@/components/layout/service-worker";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Alert, Skeleton } from "@/components/ui/surfaces";
 import { getT } from "@/i18n/server";
@@ -21,6 +22,7 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
   const { t } = await getT();
   return (
     <>
+      <ClearPrivateOfflineCopies />
       <AuthHeading
         title={t.auth.loginTitle}
         description={

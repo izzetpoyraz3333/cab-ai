@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import { AddEntryButton, EntryChip, NewEntryButton } from "@/components/calendar/calendar-dialogs";
 import { PageHeader } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,18 @@ export default async function CalendarPage(props: PageProps<"/[locale]/dashboard
   const { t } = await getT();
   return (
     <>
-      <PageHeader title={t.calendar.title} description={t.calendar.description} />
+      <PageHeader
+        title={t.calendar.title}
+        description={t.calendar.description}
+        actions={
+          <Button asChild variant="secondary">
+            {/* A plain download link: the browser saves the .ics, which calendar apps import. */}
+            <a href="/api/calendar/ics" download>
+              <CalendarPlus /> {t.calendar.exportIcs}
+            </a>
+          </Button>
+        }
+      />
       <Suspense fallback={<Skeleton className="h-[640px] rounded-xl" />}>
         <Month searchParams={props.searchParams} />
       </Suspense>

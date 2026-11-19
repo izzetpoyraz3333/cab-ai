@@ -35,6 +35,14 @@ Google sign-in, rate limiting and email all run inside this app against your own
 | Engineering & status pages | `/built` explains the architecture, security layers and testing; `/status` shows live component state and 24-hour aggregates; `GET /api/health` for uptime monitors. |
 | Productivity | Getting-started checklist, brief templates, word-level version compare, keyboard shortcuts (`?` for help, `G` + letter to jump), live notification badge. |
 | Community extras | Pin up to three posts to your profile, remix tree on shared prompts, opt-in weekly digest email (`POST /api/cron/digest` with `CRON_SECRET`). |
+| Post designer | Your own photo + a template + the campaign headline on a canvas, exported as PNG (feed 1080×1080, story 1080×1920, link 1200×627). The photo never leaves the browser. |
+| Client feedback | Clients comment on any slide of a presentation link or approve the campaign — no account; the owner is notified. |
+| Headline polls | A/B vote links for a campaign's headlines with live results; close or reopen voting. |
+| Brand guide | A shareable, printable page generated from a brand profile: colours (with contrast), fonts, voice, words to use and avoid. |
+| Planning | Campaign board (Draft → In review → Approved → Published, drag or "Move to"), calendar export to Google/Apple/Outlook (.ics). |
+| Palette & stats | Colour harmonies and a WCAG contrast matrix from brand colours; personal stats (generations per month, credits, reach, top posts). |
+| Search & tags | One search box for prompts, shared work, people and collections; `#tag` pages and popular tags. |
+| Offline | Service worker: the app and previously opened pages (incl. the library) open offline; private copies are cleared on sign-out. |
 | Voice & install | Dictate briefs with the browser's speech recognition; installable as an app (web manifest, icons). |
 | Profile photos & brand logos | Uploads re-encoded to WebP with metadata stripped; logos visible only to their owner. |
 | Privacy | Download all your data (JSON), permanently delete your account, essential-cookies notice, KVKK/GDPR policy. |
@@ -93,14 +101,15 @@ email can sign in; an existing account with the same email is linked.
 
 ### Gemini
 
-Create an API key in Google AI Studio and set `GEMINI_API_KEY`. Requests go to `gemini-3.5-flash`
-first and fall back automatically to `gemini-3.1-flash-lite`, `gemini-flash-lite-latest` and
-`gemini-flash-latest` when a model is overloaded (503), out of quota (429), retired (404), too slow or
+Create an API key in Google AI Studio and set `GEMINI_API_KEY`. Requests go to the low-cost
+`gemini-3.5-flash-lite` first (minimal thinking) and fall back automatically to `gemini-3.1-flash-lite`,
+`gemini-3.5-flash` and `gemini-flash-latest` when a model is overloaded (503), out of quota (429), retired (404), too slow or
 returns unusable JSON. A model that failed is skipped for a while (for quota errors, as long as Google
 asks), so one exhausted model doesn't slow every request. Override with `GEMINI_MODEL` /
 `GEMINI_FALLBACK_MODELS`.
 
-> **Free tier limits are small and per model** — e.g. ~20 requests/day for `gemini-3.5-flash`.
+> **Free tier limits are small and per model** — e.g. ~20 requests/day per model. Gemini 2.5 models
+> are closed to new accounts (404), so don't set them.
 > The chain adds the models' allowances together; for real traffic enable billing on the Google AI
 > project. Current usage: <https://ai.dev/rate-limit>.
 

@@ -1,7 +1,10 @@
 "use server";
 
+import { after } from "next/server";
+import { siteConfig } from "@/config/site";
 import { getActionT } from "@/i18n/server";
 import { asAnon } from "@/lib/db";
+import { emailTemplates, sendMail } from "@/lib/email/mailer";
 import { hitRateLimit } from "@/lib/security/rate-limit";
 import { clientIp } from "@/lib/security/request";
 import { verifyCaptcha } from "@/lib/security/turnstile";
@@ -34,5 +37,14 @@ export async function submitContact(_prev: ActionState, formData: FormData): Pro
     console.error("[contact] insert failed", error instanceof Error ? error.message : error);
     return failure(t.actions.contactFailed, values);
   }
+  // The message is saved; also email it to the team inbox (after the response, so a slow or
+  // failing mail server never delays or breaks the form). Replying answers the sender.
+  after(async () => {
+    try {
+      await sendMail({ to: siteConfig.contactEmail, ...emailTemplates.contact(parsed.data) });
+    } catch (error) {
+      console.error("[contact] email failed", error instanceof Error ? error.message : error);
+    }
+  });
   return { status: "success", message: t.actions.contactThanks };
 }

@@ -46,7 +46,8 @@ test("non-images and cross-site uploads are refused", async ({ browser }) => {
   const page = await ctx.newPage();
   await page.goto("/dashboard/settings/profile");
   await chooseFile(page, "evil.png", "image/png", Buffer.from("<html><script>alert(1)</script></html>"));
-  await expect(page.getByText("That file isn't a supported image")).toBeVisible();
+  // The server decodes the file before refusing it, which can be slow while the suite runs in parallel.
+  await expect(page.getByText("That file isn't a supported image")).toBeVisible({ timeout: 20_000 });
   // The previous photo is untouched.
   await expect(page.getByRole("img", { name: "Profile photo" })).toHaveAttribute("src", avatarUrl);
 

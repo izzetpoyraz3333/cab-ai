@@ -54,9 +54,9 @@ async function PostBody({ params }: Pick<PageProps<"/[locale]/community/posts/[i
       {post.tags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {post.tags.map((tag) => (
-            <Badge key={tag} tone="info">
-              #{tag}
-            </Badge>
+            <Link key={tag} href={`/community/tags/${encodeURIComponent(tag)}`} className="rounded-md focus-visible:outline-2 focus-visible:outline-ring">
+              <Badge tone="info" className="hover:brightness-125">#{tag}</Badge>
+            </Link>
           ))}
         </div>
       )}

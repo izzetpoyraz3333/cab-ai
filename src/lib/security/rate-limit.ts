@@ -31,6 +31,9 @@ export const LIMITS = {
   exportPerUser: { limit: 5, windowSeconds: 60 * 60 },
   deleteAccountPerUser: { limit: 5, windowSeconds: 60 * 60 },
   uploadPerUser: { limit: 30, windowSeconds: 60 * 60 },
+  // Visitors of shared links (no account): client feedback and headline votes.
+  feedbackPerIp: { limit: 20, windowSeconds: 60 * 60 },
+  pollVotePerIp: { limit: 60, windowSeconds: 60 * 60 },
   brandImportPerUser: { limit: 20, windowSeconds: 60 * 60 },
   // Public live demo on the home page: per visitor IP, and one shared daily budget.
   demoPerIp: { limit: 3, windowSeconds: 24 * 60 * 60 },

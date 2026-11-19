@@ -26,13 +26,6 @@ export default async function AboutPage() {
             </li>
           ))}
         </ul>
-        <h2>{t.marketing.roadmap.title}</h2>
-        <ul>
-          {t.marketing.roadmap.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <p>{t.marketing.roadmap.body}</p>
         <h2>{a.statusTitle}</h2>
         <p>
           {a.status} <Link href="/contact">{a.contactLink}</Link>.

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CheckCircle2, Sparkles, Wand2 } from "lucide-react";
 import { BrandDeleteButton } from "@/components/brand/brand-delete-button";
+import { BrandGuideButton } from "@/components/brand/brand-guide-dialog";
 import { BrandForm } from "@/components/brand/brand-form";
 import { ImageUpload } from "@/components/settings/image-upload";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ async function BrandBody({ params, searchParams }: Pick<PageProps<"/[locale]/das
                 <Wand2 /> {t.brands.visual}
               </Link>
             </Button>
+            <BrandGuideButton brandId={brand.id} />
             <BrandDeleteButton brandId={brand.id} name={brand.name} />
           </>
         }

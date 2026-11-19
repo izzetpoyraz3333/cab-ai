@@ -54,6 +54,12 @@ for (const u of Object.values(E2E_USERS)) {
       )
     ).rows[0]
   ).id;
+  // A complete brand profile (for the brand guide test).
+  await db.query(
+    `insert into public.brands (user_id, name, industry, description, tone_of_voice, brand_colors, typography, preferred_phrases, forbidden_phrases)
+     values ($1, $2, 'Coffee', 'Cold brew for people who work from cafés.', 'Warm and upbeat', '{#c2410c,#14532d}', 'Playfair Display, Inter', '{small wins}', '{cheap}')`,
+    [alice, SEED_ASSETS.brand],
+  );
   for (const [i, content] of SEED_CAMPAIGN_VERSIONS.entries()) {
     await db.query(
       `insert into public.generated_assets (user_id, asset_type, title, content, search_text, campaign_id, created_at) values ($1, 'campaign', $2, $3::jsonb, $2, $4, now() - make_interval(mins => $5))`,

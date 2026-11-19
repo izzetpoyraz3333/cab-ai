@@ -26,6 +26,12 @@ const csp = [
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
+/** The service worker must never be served stale, or users would be stuck on an old version. */
+const serviceWorkerHeaders = [
+  { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+  { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+];
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   // Two years, all subdomains; eligible for the browser preload list once served over HTTPS.
@@ -59,6 +65,7 @@ const nextConfig: NextConfig = {
       { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       { source: "/mfa", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/sw.js", headers: serviceWorkerHeaders },
     ];
   },
 };

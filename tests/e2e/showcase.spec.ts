@@ -70,7 +70,7 @@ test("a campaign can be shared as a presentation link, viewed anonymously and re
   // The owner sees the view count; revoking kills the link.
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Presentation link" }).click();
-  await expect(dialog.getByText(/^[1-9]\d* views$/)).toBeVisible();
+  await expect(dialog.getByText(/^[1-9]\d* views · \d+ comments$/)).toBeVisible();
   await dialog.getByRole("button", { name: "Remove link" }).click();
   await expect(page.getByText("Link removed — it no longer works")).toBeVisible();
   await visitor.page.goto(shareUrl);

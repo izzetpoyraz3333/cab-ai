@@ -13,6 +13,7 @@ import {
 import { useI18n } from "@/i18n/client";
 import { formatNumber } from "@/i18n/format";
 import { signOut } from "@/lib/actions/auth";
+import { clearPrivateOfflineCopies } from "./service-worker";
 import { cn } from "@/lib/utils";
 
 type AccountMenuProps = {
@@ -83,7 +84,7 @@ export function AccountMenu({ name, email, isAdmin, usage, inAdmin = false }: Ac
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem destructive onSelect={() => void signOut()}>
+          <DropdownMenuItem destructive onSelect={() => void clearPrivateOfflineCopies().then(() => signOut())}>
             <LogOut /> {t.account.signOut}
           </DropdownMenuItem>
         </DropdownMenuContent>

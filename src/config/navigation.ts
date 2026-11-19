@@ -18,6 +18,8 @@ import {
   Palette,
   ScrollText,
   Settings,
+  ImagePlus,
+  Pipette,
   Trophy,
   Shield,
   ShieldCheck,
@@ -52,7 +54,9 @@ export const appNavigation: NavGroup[] = [
       { key: "campaignStudio", href: "/dashboard/create", icon: Sparkles },
       { key: "visualLab", href: "/dashboard/visual-lab", icon: Wand2 },
       { key: "threeDLab", href: "/dashboard/3d-lab", icon: Box },
+      { key: "designer", href: "/dashboard/designer", icon: ImagePlus },
       { key: "brandCheck", href: "/dashboard/brand-check", icon: ShieldCheck },
+      { key: "palette", href: "/dashboard/tools/palette", icon: Pipette },
       { key: "promptLibrary", href: "/dashboard/prompts", icon: ScrollText },
     ],
   },
@@ -72,6 +76,7 @@ export const appNavigation: NavGroup[] = [
   {
     key: "account",
     items: [
+      { key: "stats", href: "/dashboard/stats", icon: BarChart3 },
       { key: "usage", href: "/dashboard/usage", icon: Gauge },
       { key: "billing", href: "/dashboard/billing", icon: CreditCard },
       { key: "settings", href: "/dashboard/settings", icon: Settings },

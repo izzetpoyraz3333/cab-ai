@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/config";
  * written to the server console so verification and reset links still work.
  */
 
-type Mail = { to: string; subject: string; text: string; html: string };
+type Mail = { to: string; subject: string; text: string; html: string; replyTo?: string };
 
 let transport: Promise<{ sendMail: (m: Mail & { from: string }) => Promise<unknown> }> | undefined;
 
@@ -240,7 +240,24 @@ ${codeBlock(code)}
   return { subject: c.subject.replace("{code}", code), text: `${intro}\n\n${code}\n\n${c.warn}`, html };
 }
 
+/** A contact-form message for the site owner. Always English (it goes to the team inbox). */
+function renderContact(m: { name: string; email: string; topic: string; message: string }): Omit<Mail, "to"> {
+  // Header values: strip line breaks so nothing can be injected into the subject.
+  const name = m.name.replace(/[\r\n]+/g, " ").slice(0, 100);
+  const subject = `[VYRA contact · ${m.topic}] ${name}`;
+  const text = `From: ${name} <${m.email}>\nTopic: ${m.topic}\n\n${m.message}`;
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#09090f;color:#f5f5fa;padding:32px">
+<div style="max-width:560px;margin:auto;background:#151622;border-radius:12px;padding:28px">
+<p style="font-weight:600;font-size:16px">VYRA <span style="color:#c4b5fd">AI</span> · contact form</p>
+<p style="color:#9698ad;font-size:13px">From <strong style="color:#f5f5fa">${escapeHtml(name)}</strong> &lt;${escapeHtml(m.email)}&gt; · ${escapeHtml(m.topic)}</p>
+<p style="white-space:pre-line;background:#0f1019;border-radius:8px;padding:14px">${escapeHtml(m.message)}</p>
+<p style="color:#9698ad;font-size:12px">Reply to this email to answer ${escapeHtml(name)} directly.</p>
+</div></body></html>`;
+  return { subject, text, html, replyTo: m.email };
+}
+
 export const emailTemplates = {
+  contact: renderContact,
   verify: (locale: Locale, link: string, code?: EmailCode) => render(locale, "verify", link, 24, code),
   reset: (locale: Locale, link: string, code?: EmailCode) => render(locale, "reset", link, 1, code),
   mfaCode: (locale: Locale, code: string, minutes: number) => renderMfaCode(locale, code, minutes),

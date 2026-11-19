@@ -4,7 +4,9 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { getActionT } from "@/i18n/server";
 import { withUser } from "@/lib/auth/session";
-import { one, pgErrorCode, pgErrorMessage } from "@/lib/db";
+import { asAnon, one, pgErrorCode, pgErrorMessage, type Tx } from "@/lib/db";
+import { hitRateLimit } from "@/lib/security/rate-limit";
+import { clientIp } from "@/lib/security/request";
 import type { MutationResult } from "./types";
 
 /*
@@ -13,7 +15,7 @@ import type { MutationResult } from "./types";
  */
 
 const id = z.uuid();
-export type ShareLinkState = { token: string; views: number } | null;
+export type ShareLinkState = { token: string; views: number; comments: number; approvedBy: string[] } | null;
 
 async function attempt<T>(fn: Parameters<typeof withUser<T>>[0]): Promise<MutationResult<T>> {
   const { t } = await getActionT();
@@ -27,12 +29,23 @@ async function attempt<T>(fn: Parameters<typeof withUser<T>>[0]): Promise<Mutati
   }
 }
 
-const toState = (row: { token: string; view_count: number } | null): ShareLinkState => (row ? { token: row.token, views: row.view_count } : null);
+/** The link plus a summary of client feedback on it (read as the owner, under RLS). */
+async function toState(tx: Tx, row: { token: string; view_count: number } | null): Promise<ShareLinkState> {
+  if (!row) return null;
+  const fb = await one<{ comments: number; approved_by: string[] }>(
+    tx,
+    `select count(*) filter (where kind = 'comment')::int as comments,
+            coalesce(array_agg(distinct author_name) filter (where kind = 'approval'), '{}') as approved_by
+       from public.share_feedback where token = $1`,
+    [row.token],
+  );
+  return { token: row.token, views: row.view_count, comments: fb?.comments ?? 0, approvedBy: fb?.approved_by ?? [] };
+}
 
 export async function loadShareLink(assetId: string): Promise<MutationResult<ShareLinkState>> {
   const { t } = await getActionT();
   if (!id.safeParse(assetId).success) return { ok: false, error: t.actions.invalidItem };
-  return attempt(async (tx) => toState(await one(tx, "select token, view_count from public.share_links where asset_id = $1", [assetId])));
+  return attempt(async (tx) => toState(tx, await one(tx, "select token, view_count from public.share_links where asset_id = $1", [assetId])));
 }
 
 export async function createShareLink(assetId: string): Promise<MutationResult<ShareLinkState>> {
@@ -41,6 +54,7 @@ export async function createShareLink(assetId: string): Promise<MutationResult<S
   // Idempotent: a second click returns the existing link (share_links has no update grant).
   return attempt(async (tx) =>
     toState(
+      tx,
       (await one(tx, "insert into public.share_links (asset_id) values ($1) on conflict (asset_id) do nothing returning token, view_count", [assetId])) ??
         (await one(tx, "select token, view_count from public.share_links where asset_id = $1", [assetId])),
     ),
@@ -52,4 +66,38 @@ export async function revokeShareLink(assetId: string): Promise<MutationResult> 
   if (!id.safeParse(assetId).success) return { ok: false, error: t.actions.invalidItem };
   const r = await attempt(async (tx) => void (await tx.query("delete from public.share_links where asset_id = $1", [assetId])));
   return r.ok ? { ok: true, data: undefined } : r;
+}
+
+// ---------------------------------------------------------------- client feedback (no account)
+
+const feedbackSchema = z.object({
+  token: z.string().regex(/^[0-9a-f]{32}$/),
+  slide: z.number().int().min(1).max(7),
+  kind: z.enum(["comment", "approval"]),
+  name: z.string().trim().min(1).max(80),
+  body: z.string().trim().max(1000).default(""),
+});
+
+/**
+ * A client comments on a slide or approves the campaign through the presentation link. Anyone
+ * holding the link may do this (that is the point of sharing it); limited per IP, and the
+ * database caps a link at 200 entries and notifies the owner.
+ */
+export async function addShareFeedback(input: z.input<typeof feedbackSchema>): Promise<MutationResult> {
+  const { t } = await getActionT();
+  const parsed = feedbackSchema.safeParse(input);
+  if (!parsed.success || (parsed.data.kind === "comment" && !parsed.data.body)) return { ok: false, error: t.feedback.invalid };
+  if (!(await hitRateLimit("feedbackPerIp", await clientIp()))) return { ok: false, error: t.community.slowDown };
+  const v = parsed.data;
+  try {
+    const row = await asAnon((tx) =>
+      one<{ id: string | null }>(tx, "select public.share_feedback_add($1, $2, $3, $4, $5) as id", [v.token, v.slide, v.kind, v.name, v.body]),
+    );
+    if (!row?.id) return { ok: false, error: t.feedback.linkGone };
+    return { ok: true, data: undefined };
+  } catch (error) {
+    if (pgErrorMessage(error).includes("feedback_full")) return { ok: false, error: t.feedback.full };
+    console.error("[share-feedback]", pgErrorCode(error));
+    return { ok: false, error: t.actions.saveFailed };
+  }
 }

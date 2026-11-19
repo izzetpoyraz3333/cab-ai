@@ -9,7 +9,8 @@ import { PrintButton } from "@/components/share/print-button";
 import { Button } from "@/components/ui/button";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
-import { getSharedCampaign } from "@/lib/data/share";
+import { getSharedCampaign, listShareFeedback } from "@/lib/data/share";
+import { ShareFeedbackPanel } from "@/components/share/share-feedback";
 
 /*
  * Read-only presentation of a shared campaign, laid out as slides. Prints one slide per page
@@ -33,7 +34,7 @@ export default function SharePage(props: PageProps<"/[locale]/share/[token]">) {
 
 async function Deck({ params }: Pick<PageProps<"/[locale]/share/[token]">, "params">) {
   const { token } = await params;
-  const [shared, { t, locale }] = await Promise.all([getSharedCampaign(token), getT()]);
+  const [shared, feedback, { t, locale }] = await Promise.all([getSharedCampaign(token), listShareFeedback(token), getT()]);
   if (!shared) notFound();
   const d = t.shareDeck;
   const c = shared.content;
@@ -161,6 +162,8 @@ async function Deck({ params }: Pick<PageProps<"/[locale]/share/[token]">, "para
           )}
           {c.hashtags.length > 0 && <p className="mt-6 text-sm text-secondary">{c.hashtags.join(" ")}</p>}
         </Slide>
+
+        <ShareFeedbackPanel token={token} feedback={feedback} slides={[d.concept, d.idea, d.headlines, d.copy, d.inContext, d.audience, d.direction]} />
 
         <footer className="flex flex-col items-center gap-3 py-10 text-center print:hidden">
           <p className="text-sm text-muted">{d.madeWith}</p>

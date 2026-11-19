@@ -57,6 +57,9 @@ auth or database provider to configure.
 | Cron endpoint | `POST /api/cron/digest` returns 404 unless `CRON_SECRET` is set; bearer secret compared in constant time; idempotent per member (one digest per six days); digest is opt-in and links to the opt-out | E2E `engagement.spec.ts`, `tests/db/engagement.test.ts` |
 | Status & health | `/status` and `/api/health` expose only booleans, latency and anonymous aggregates via `public_status()`; never configuration values | `tests/db/engagement.test.ts`, E2E |
 | Accessibility | axe-core WCAG 2.1 A/AA audit of 18 pages in CI; colour tokens tuned to 4.5:1 | E2E `a11y.spec.ts` |
+| Link visitors (feedback, polls, brand guides) | No account and no table grants: visitors act only through `SECURITY DEFINER` functions keyed by the 122-bit link token; feedback 20/h and votes 60/h per IP; voters are an HMAC of IP + browser + poll (one vote, nothing identifying stored); suspended owners' links stop working; pages are `noindex` | `tests/db/studio-tools.test.ts`, E2E `studio-tools.spec.ts` |
+| Post designer | Photos are drawn on a canvas in the browser and never uploaded | code review |
+| Offline cache | Service worker touches same-origin GETs only (never `/api/` or `/media/`); private pages (library) are cached separately and cleared on sign-out and whenever the sign-in page opens | E2E `studio-tools.spec.ts` |
 | Microphone | `Permissions-Policy: microphone=(self)` for dictation; speech recognition runs in the browser — the app never receives audio | code review |
 | Shared content | Posts are snapshots of the author's **own** asset (checked in RLS); comments and captions rendered as text; 3D scenes re-validated and number-clamped before WebGL renders them; `next` after sign-in goes through `safeRedirectPath` | `tests/unit/community.test.ts`, E2E `community.spec.ts` |
 

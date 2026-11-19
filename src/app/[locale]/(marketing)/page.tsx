@@ -38,7 +38,6 @@ export default async function HomePage() {
           <PricingGrid />
         </div>
       </section>
-      <Roadmap />
       <section className="px-4 py-24 sm:px-6">
         <SectionHeading eyebrow={m.faqSection.eyebrow} title={m.faqSection.title} />
         <Faq />
@@ -285,28 +284,6 @@ async function UseCases() {
           ))}
         </div>
       </div>
-    </section>
-  );
-}
-
-async function Roadmap() {
-  const { t } = await getT();
-  const r = t.marketing.roadmap;
-  return (
-    <section className="px-4 pb-8 sm:px-6">
-      <Reveal className="mx-auto max-w-4xl rounded-2xl border border-dashed border-border-strong p-8">
-        <p className="text-xs font-medium tracking-[0.14em] text-accent-text uppercase">{r.eyebrow}</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight">{r.title}</h2>
-        <p className="mt-1 text-sm text-muted">{r.body}</p>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          {r.items.map((item) => (
-            <li key={item} className="flex items-center gap-2.5 text-sm">
-              <span className="size-1.5 rounded-full bg-secondary" aria-hidden />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </Reveal>
     </section>
   );
 }

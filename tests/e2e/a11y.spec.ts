@@ -16,6 +16,8 @@ async function audit(page: Page, path: string) {
     // The WebGL canvas and the Turnstile iframe are third-party/visual surfaces.
     .exclude("canvas")
     .exclude("iframe")
+    // The palette tool's contrast samples deliberately show failing colour pairs.
+    .exclude("[data-contrast-sample]")
     .analyze();
   const bad = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   const report = bad.map((v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.slice(0, 5).map((n) => n.target.join(" ")).join("\n  ")}`).join("\n");
@@ -24,14 +26,14 @@ async function audit(page: Page, path: string) {
 
 test.describe("public pages", () => {
   test.use({ storageState: stateFile("visitor") });
-  for (const path of ["/", "/features", "/pricing", "/community", "/community/prompts", "/community/challenges", "/built", "/status", "/login", "/register", "/tr"]) {
+  for (const path of ["/", "/features", "/pricing", "/community", "/community/prompts", "/community/challenges", "/built", "/status", "/community/search", "/login", "/register", "/tr"]) {
     test(`${path} has no serious accessibility violations`, async ({ page }) => audit(page, path));
   }
 });
 
 test.describe("signed-in pages", () => {
   test.use({ storageState: stateFile("a") });
-  for (const path of ["/dashboard", "/dashboard/create", "/dashboard/library", "/dashboard/3d-lab", "/dashboard/brand/new", "/dashboard/calendar", "/dashboard/settings/privacy"]) {
+  for (const path of ["/dashboard", "/dashboard/create", "/dashboard/library", "/dashboard/3d-lab", "/dashboard/brand/new", "/dashboard/calendar", "/dashboard/settings/privacy", "/dashboard/designer", "/dashboard/campaigns/board", "/dashboard/tools/palette", "/dashboard/stats"]) {
     test(`${path} has no serious accessibility violations`, async ({ page }) => audit(page, path));
   }
 });

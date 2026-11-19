@@ -51,7 +51,14 @@ export function ShareLinkButton({ assetId }: { assetId: string }) {
               <Input readOnly value={url} aria-label={s.url} onFocus={(e) => e.currentTarget.select()} />
               <CopyButton value={url} label={s.copy} variant="secondary" />
             </div>
-            <p className="text-xs text-subtle">{fmt(s.views, { n: link.views })}</p>
+            <p className="text-xs text-subtle">
+              {fmt(s.views, { n: link.views })} · {fmt(t.feedback.commentCount, { n: link.comments })}
+            </p>
+            {link.approvedBy.length > 0 && (
+              <p className="rounded-lg bg-success-soft px-3 py-2 text-xs text-success" role="status">
+                {fmt(t.feedback.approvedBy, { names: link.approvedBy.join(", ") })}
+              </p>
+            )}
           </div>
         ) : (
           <p className="text-sm text-muted">{s.none}</p>

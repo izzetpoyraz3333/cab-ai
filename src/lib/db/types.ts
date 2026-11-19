@@ -107,9 +107,21 @@ export type CampaignRow = {
   platform: string;
   input_data: Json;
   status: "draft" | "generated";
+  workflow_stage: WorkflowStage;
   created_at: string;
   updated_at: string;
 };
+
+export type WorkflowStage = "draft" | "review" | "approved" | "published";
+
+/** Comment or approval left by a client on a presentation link. */
+export type ShareFeedbackRow = { id: string; token: string; slide: number; kind: "comment" | "approval"; author_name: string; body: string; created_at: string };
+
+/** A/B headline poll shared by link; votes are anonymous hashes. */
+export type PollRow = { id: string; token: string; user_id: string; asset_id: string | null; question: string; options: string[]; closed_at: string | null; created_at: string };
+
+/** Shareable brand guide link. */
+export type BrandGuideRow = { token: string; brand_id: string; user_id: string; view_count: number; created_at: string };
 
 export type AssetType = "campaign" | "visual_prompt" | "assistant_note" | "text" | "scene_3d" | "brand_check";
 
@@ -219,14 +231,22 @@ export type CommentRow = {
   created_at: string;
 };
 
-export type NotificationType = "prompt_like" | "post_like" | "prompt_comment" | "post_comment" | "follow" | "prompt_fork";
+export type NotificationType =
+  | "prompt_like"
+  | "post_like"
+  | "prompt_comment"
+  | "post_comment"
+  | "follow"
+  | "prompt_fork"
+  | "share_comment"
+  | "share_approval";
 
 export type NotificationRow = {
   id: number;
   user_id: string;
   actor_id: string | null;
   type: NotificationType;
-  target_type: "prompt" | "post" | "user" | null;
+  target_type: "prompt" | "post" | "user" | "asset" | null;
   target_id: string | null;
   read_at: string | null;
   created_at: string;

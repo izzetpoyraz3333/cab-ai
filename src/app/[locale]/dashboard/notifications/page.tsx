@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Bell, BookmarkPlus, Heart, MessageCircle, UserPlus, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, BookmarkPlus, Heart, MessageCircle, MessageSquareQuote, UserPlus, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/community/cards";
 import { MarkAllReadButton } from "@/components/community/interactions";
 import { ListSkeleton } from "@/components/dashboard/page-skeleton";
@@ -26,12 +26,15 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   post_comment: MessageCircle,
   follow: UserPlus,
   prompt_fork: BookmarkPlus,
+  share_comment: MessageSquareQuote,
+  share_approval: BadgeCheck,
 };
 
 function hrefFor(n: NotificationItem) {
   if (n.type === "follow" && n.actor) return `/u/${n.actor.username}`;
   if (n.targetType === "prompt" && n.targetId) return `/community/prompts/${n.targetId}`;
   if (n.targetType === "post" && n.targetId) return `/community/posts/${n.targetId}`;
+  if (n.targetType === "asset" && n.targetId) return `/dashboard/library/${n.targetId}`;
   return "/community";
 }
 
@@ -63,18 +66,28 @@ async function NotificationList({ searchParams }: Pick<PageProps<"/[locale]/dash
         {list.items.map((item) => {
           const Icon = ICONS[item.type];
           const actor = item.actor ? item.actor.display_name || `@${item.actor.username}` : n.someone;
-          const [before, after] = n.types[item.type].split("{actor}");
-          const [middle, end] = (after ?? "").split("{target}");
+          // Templates may contain {actor} and/or {target} (client feedback has no actor).
+          const parts = n.types[item.type].split(/(\{actor\}|\{target\})/);
           return (
             <li key={item.id}>
               <Link href={hrefFor(item)} className={cn("flex items-start gap-3 p-4 transition-colors hover:bg-surface-hover", !item.read && "bg-accent-soft/30")}>
                 <Avatar name={actor} src={item.actor?.avatar_url} />
                 <span className="min-w-0 flex-1 text-sm">
-                  {before}
-                  <strong className="font-medium">{actor}</strong>
-                  {middle}
-                  {item.targetTitle && end !== undefined && <strong className="font-medium">“{item.targetTitle}”</strong>}
-                  {end}
+                  {parts.map((part, i) =>
+                    part === "{actor}" ? (
+                      <strong key={i} className="font-medium">
+                        {actor}
+                      </strong>
+                    ) : part === "{target}" ? (
+                      item.targetTitle ? (
+                        <strong key={i} className="font-medium">
+                          “{item.targetTitle}”
+                        </strong>
+                      ) : null
+                    ) : (
+                      <span key={i}>{part}</span>
+                    ),
+                  )}
                   <span className="mt-1 flex items-center gap-2 text-xs text-subtle">
                     <Icon className="size-3.5" aria-hidden /> {relativeTime(item.created_at, locale)}
                     {!item.read && <Badge tone="accent">{n.unread}</Badge>}

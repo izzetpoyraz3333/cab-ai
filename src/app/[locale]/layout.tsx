@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { CookieNotice } from "@/components/layout/cookie-notice";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker";
 import { siteConfig } from "@/config/site";
 import { I18nProvider } from "@/i18n/client";
 import { intlLocale, locales } from "@/i18n/config";
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
           </a>
           {children}
           <CookieNotice />
+          <ServiceWorkerRegistration />
           <Toaster
             theme="dark"
             position="bottom-right"

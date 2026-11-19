@@ -10,13 +10,16 @@
 export const aiConfig = {
   defaultProvider: "gemini",
   gemini: {
-    defaultModel: "gemini-3.5-flash",
-    fallbackModels: ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"],
+    // Cheapest current model first; the stronger Flash model only steps in when the lite
+    // models are busy or out of quota. (Gemini 2.5 models return 404 for new accounts.)
+    defaultModel: "gemini-3.5-flash-lite",
+    fallbackModels: ["gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-latest"],
     /**
-     * Per-model thinking level, only where verified: MINIMAL makes the lite model about 3×
-     * faster on structured copy; other models keep their default (some reject MINIMAL).
+     * Per-model thinking level, only where verified: MINIMAL makes the lite models faster and
+     * cheaper on structured copy (thinking tokens are billed); other models keep their default
+     * (some reject MINIMAL).
      */
-    thinkingLevel: { "gemini-flash-lite-latest": "MINIMAL" } as Record<string, "MINIMAL" | "LOW" | "MEDIUM" | "HIGH">,
+    thinkingLevel: { "gemini-3.5-flash-lite": "MINIMAL", "gemini-flash-lite-latest": "MINIMAL" } as Record<string, "MINIMAL" | "LOW" | "MEDIUM" | "HIGH">,
   },
   /** Total budget for one generation across every model tried (overridable with AI_TIMEOUT_MS). */
   defaultTimeoutMs: 120_000,

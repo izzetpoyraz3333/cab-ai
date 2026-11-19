@@ -141,6 +141,7 @@ export async function listCommunityPrompts(params: {
   q?: string;
   page?: string;
   authorId?: string;
+  tag?: string;
 }) {
   const sort = parsePromptSort(params.sort);
   const page = parsePage(params.page);
@@ -160,6 +161,11 @@ export async function listCommunityPrompts(params: {
     if (params.category) {
       args.push(params.category);
       conds.push(`t.category = $${args.length}`);
+    }
+    const tag = normalizeTag(params.tag);
+    if (tag) {
+      args.push(tag);
+      conds.push(`$${args.length} = any(t.tags)`);
     }
     if (params.language) {
       args.push(params.language);
@@ -346,6 +352,7 @@ export async function listPosts(params: {
   page?: string;
   authorId?: string;
   q?: string;
+  tag?: string;
 }) {
   const sort = parsePostSort(params.sort);
   const page = parsePage(params.page);
@@ -368,8 +375,13 @@ export async function listPosts(params: {
     if (q) {
       args.push(`%${q}%`);
       conds.push(
-        `(p.title ilike $${args.length} or p.caption ilike $${args.length})`,
+        `(p.title ilike $${args.length} or p.caption ilike $${args.length} or array_to_string(p.tags, ' ') ilike $${args.length})`,
       );
+    }
+    const tag = normalizeTag(params.tag);
+    if (tag) {
+      args.push(tag);
+      conds.push(`$${args.length} = any(p.tags)`);
     }
     if (sort === "following") {
       if (!viewer)
@@ -494,7 +506,7 @@ export async function listTopCreators(limit = 6) {
 export type NotificationItem = {
   id: number;
   type: NotificationType;
-  targetType: "prompt" | "post" | "user" | null;
+  targetType: "prompt" | "post" | "user" | "asset" | null;
   targetId: string | null;
   read: boolean;
   created_at: string;
@@ -526,6 +538,7 @@ export async function listNotifications(params: {
               case n.target_type
                 when 'prompt' then (select t.title from public.prompt_templates t where t.id = n.target_id)
                 when 'post' then (select p.title from public.community_posts p where p.id = n.target_id)
+                when 'asset' then (select a.title from public.generated_assets a where a.id = n.target_id and a.user_id = n.user_id)
               end as target_title,
               count(*) over () as total
          from public.notifications n
@@ -788,4 +801,53 @@ export async function getRemixTree(templateId: string): Promise<RemixNode | null
     for (const r of rows) if (r.parent_id && nodes.has(r.parent_id) && r.id !== rows[0].id) nodes.get(r.parent_id)!.children.push(nodes.get(r.id)!);
     return nodes.get(rows[0].id) ?? null;
   });
+}
+
+// ---------------------------------------------------------------- search & tags
+
+/** "#Kahve " → "kahve"; null when it isn't a valid tag (same rule as publishing). */
+export function normalizeTag(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const tag = raw.trim().replace(/^#+/, "").toLowerCase();
+  return /^[\p{L}\p{N}_-]{1,30}$/u.test(tag) ? tag : null;
+}
+
+/** People and public collections matching a search (prompts and posts use their own lists). */
+export async function searchPeopleAndCollections(q: string) {
+  const term = sanitizeSearch(q);
+  if (!term) return { people: [] as ProfileCard[], collections: [] as { id: string; title: string; description: string | null; item_count: number; username: string | null }[] };
+  return read(async (tx) => {
+    const like = `%${term}%`;
+    const [people, collections] = await Promise.all([
+      many<ProfileCard>(
+        tx,
+        "select * from public.profile_cards where username ilike $1 or display_name ilike $1 order by follower_count desc, created_at limit 12",
+        [like],
+      ),
+      many<{ id: string; title: string; description: string | null; item_count: number; username: string | null }>(
+        tx,
+        `select k.id, k.title, k.description, k.item_count, c.username
+           from public.collections k join public.profile_cards c on c.id = k.user_id
+          where k.is_public and (k.title ilike $1 or k.description ilike $1)
+          order by k.item_count desc, k.updated_at desc limit 12`,
+        [like],
+      ),
+    ]);
+    return { people, collections };
+  });
+}
+
+/** Most used tags across visible posts and public prompts (for the search page). */
+export async function listPopularTags(limit = 24): Promise<{ tag: string; uses: number }[]> {
+  return read((tx) =>
+    many<{ tag: string; uses: number }>(
+      tx,
+      `select tag, count(*)::int as uses from (
+         select unnest(p.tags) as tag from public.community_posts p where p.hidden_at is null
+         union all
+         select unnest(t.tags) from public.prompt_templates t where t.visibility in ('public', 'system') and t.hidden_at is null
+       ) x group by tag order by uses desc, tag limit $1`,
+      [Math.min(Math.max(limit, 1), 60)],
+    ),
+  );
 }

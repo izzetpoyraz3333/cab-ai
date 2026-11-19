@@ -345,3 +345,93 @@ export async function getSetupProgress(): Promise<Record<SetupStep, boolean>> {
     };
   });
 }
+
+// ---------------------------------------------------------------- campaign board
+
+export type BoardCampaign = Pick<CampaignRow, "id" | "title" | "objective" | "platform" | "workflow_stage" | "updated_at"> & {
+  brand_name: string | null;
+  versions: number;
+};
+
+/** The user's campaigns for the workflow board (most recently touched first). */
+export async function listBoardCampaigns(): Promise<BoardCampaign[]> {
+  return withUser((tx, user) =>
+    many<BoardCampaign>(
+      tx,
+      `select c.id, c.title, c.objective, c.platform, c.workflow_stage, c.updated_at, b.name as brand_name,
+              (select count(*) from public.generated_assets a where a.campaign_id = c.id)::int as versions
+         from public.campaigns c left join public.brands b on b.id = c.brand_id
+        where c.user_id = $1 order by c.updated_at desc limit 200`,
+      [user.id],
+    ),
+  );
+}
+
+// ---------------------------------------------------------------- personal stats
+
+export type MyStats = {
+  months: { month: string; count: number }[];
+  byType: { type: AssetType; count: number }[];
+  totals: { assets: number; credits: number; creditsThisMonth: number; successRate: number | null };
+  community: { posts: number; likes: number; comments: number; followers: number; prompts: number };
+  topPosts: { id: string; title: string; like_count: number; comment_count: number }[];
+};
+
+/** The signed-in user's own activity: generations per month (6), by type, credits and community reach. */
+export async function getMyStats(): Promise<MyStats> {
+  return withUser(async (tx, user) => {
+    const [months, byType, jobs, community, topPosts] = await Promise.all([
+      many<{ month: string; count: number }>(
+        tx,
+        `select to_char(m, 'YYYY-MM') as month,
+                (select count(*) from public.generated_assets a
+                  where a.user_id = $1 and a.created_at >= m and a.created_at < m + interval '1 month')::int as count
+           from generate_series(date_trunc('month', now()) - interval '5 months', date_trunc('month', now()), interval '1 month') as m
+          order by m`,
+        [user.id],
+      ),
+      many<{ type: AssetType; count: number }>(
+        tx,
+        "select asset_type as type, count(*)::int as count from public.generated_assets where user_id = $1 group by asset_type order by count desc",
+        [user.id],
+      ),
+      one<{ credits: number; credits_month: number; succeeded: number; finished: number }>(
+        tx,
+        `select coalesce(sum(usage_units) filter (where status = 'succeeded'), 0)::int as credits,
+                coalesce(sum(usage_units) filter (where status = 'succeeded' and created_at >= date_trunc('month', now())), 0)::int as credits_month,
+                count(*) filter (where status = 'succeeded')::int as succeeded,
+                count(*) filter (where status in ('succeeded', 'failed'))::int as finished
+           from public.generation_jobs where user_id = $1`,
+        [user.id],
+      ),
+      one<MyStats["community"]>(
+        tx,
+        `select (select count(*) from public.community_posts where user_id = $1)::int as posts,
+                ((select coalesce(sum(like_count), 0) from public.community_posts where user_id = $1)
+                  + (select coalesce(sum(like_count), 0) from public.prompt_templates where user_id = $1 and visibility = 'public'))::int as likes,
+                ((select coalesce(sum(comment_count), 0) from public.community_posts where user_id = $1)
+                  + (select coalesce(sum(comment_count), 0) from public.prompt_templates where user_id = $1 and visibility = 'public'))::int as comments,
+                (select follower_count from public.profiles where id = $1)::int as followers,
+                (select count(*) from public.prompt_templates where user_id = $1 and visibility = 'public')::int as prompts`,
+        [user.id],
+      ),
+      many<MyStats["topPosts"][number]>(
+        tx,
+        "select id, title, like_count, comment_count from public.community_posts where user_id = $1 order by like_count desc, comment_count desc, created_at desc limit 5",
+        [user.id],
+      ),
+    ]);
+    return {
+      months,
+      byType,
+      totals: {
+        assets: byType.reduce((n, r) => n + r.count, 0),
+        credits: jobs?.credits ?? 0,
+        creditsThisMonth: jobs?.credits_month ?? 0,
+        successRate: jobs && jobs.finished > 0 ? Math.round((jobs.succeeded / jobs.finished) * 100) : null,
+      },
+      community: community ?? { posts: 0, likes: 0, comments: 0, followers: 0, prompts: 0 },
+      topPosts,
+    };
+  });
+}

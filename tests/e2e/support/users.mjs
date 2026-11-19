@@ -61,6 +61,7 @@ export const SEED_ASSETS = {
   challengeEntry: "Seed retro poster prompt",
   pinVisual: "Seed pinned showcase prompt",
   versionedCampaign: "Seed versioned campaign",
+  brand: "Seed Nova Coffee",
 };
 
 /** Two generated versions of one campaign, for the compare view. */
