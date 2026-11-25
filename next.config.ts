@@ -49,7 +49,11 @@ const nextConfig: NextConfig = {
   // parallel. One worker is slower but keeps the production build within that limit.
   experimental: {
     cpus: 1,
+    // Do not load every route module at boot on small hosting instances.
+    preloadEntriesOnStart: false,
   },
+  // Keep Next's incremental cache on disk instead of reserving 50 MB of RAM.
+  cacheMaxMemorySize: 0,
   // `npm run deploy:package` builds a self-contained server (server.js + traced node_modules)
   // for Node hosting panels; regular builds stay as-is so `next start` keeps working.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const, outputFileTracingRoot: process.cwd() } : {}),
