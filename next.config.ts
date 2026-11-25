@@ -45,6 +45,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Render's 512 MB instance can run out of memory when Next prerenders many pages in
+  // parallel. One worker is slower but keeps the production build within that limit.
+  experimental: {
+    cpus: 1,
+  },
   // `npm run deploy:package` builds a self-contained server (server.js + traced node_modules)
   // for Node hosting panels; regular builds stay as-is so `next start` keeps working.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const, outputFileTracingRoot: process.cwd() } : {}),
