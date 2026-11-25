@@ -43,6 +43,7 @@ Legend: ✅ implemented and verified locally · 🟡 implemented, needs external
 | Email codes: sign-up confirmation, password reset, two-step sign-in by email | ✅ / 🟡 | DB tests (`email-codes.test.ts`); E2E `email-codes.spec.ts` reads codes from the mail outbox; real delivery needs `SMTP_URL` |
 | Post designer, client feedback & approval, headline polls, brand guides | ✅ | DB tests (`studio-tools.test.ts`); unit (colour, layout); E2E `studio-tools.spec.ts` (PNG size checked) |
 | Campaign board, .ics export, palette & contrast tool, personal stats, search & tags, offline | ✅ | Unit (`ics`, colour); E2E `studio-tools.spec.ts`, axe audit of the new pages |
+| cPanel/Plesk deployment without SSH (standalone bundle, Linux binaries, online backup/restore, first admin by env, single-process lock) | ✅ / 🟡 | `npm run deploy:package` smoke-tests the bundle (health, home page, backup, restore); DB tests for the lock and first admin. Needs a real panel to confirm the Passenger settings |
 | Real image generation (Visual Lab) | ⛔ | Gemini image models have no free-tier quota on this key (429 `limit: 0`); needs billing — waiting for the owner's decision |
 | English / Turkish interface | ✅ | Every page, form, validation message, toast, API error, email and admin screen |
 | Authenticated E2E suite | ✅ | Runs on a fresh seeded embedded database every time (no external accounts needed) |
@@ -51,7 +52,7 @@ Legend: ✅ implemented and verified locally · 🟡 implemented, needs external
 
 - `npm run lint` — pass
 - `npm run typecheck` — pass
-- `npm test` — 333/333 (unit, component, i18n, PGlite database incl. community, collections, calendar, challenges, share links, account deletion, uploads, new-device alerts, backup/restore, SSRF guard)
+- `npm test` — 337/337 (unit, component, i18n, PGlite database incl. community, collections, calendar, challenges, share links, account deletion, uploads, new-device alerts, backup/restore, SSRF guard)
 - `npm run test:live` — 9/9 against the real Gemini API (campaign, image prompt, assistant, 3D scene, brand check, localisation)
 - `npx playwright test` — 187/187 (incl. axe-core accessibility audit) (includes the production build)
 - Load probe (embedded DB, production build): 12 concurrent signed-in page loads, p95 718 ms, no errors

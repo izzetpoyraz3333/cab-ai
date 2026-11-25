@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { CookieNotice } from "@/components/layout/cookie-notice";
 import { ServiceWorkerRegistration } from "@/components/layout/service-worker";
@@ -8,9 +7,6 @@ import { I18nProvider } from "@/i18n/client";
 import { intlLocale, locales } from "@/i18n/config";
 import { getT } from "@/i18n/server";
 import "./globals.css";
-
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext"] });
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -37,7 +33,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/[locale]">) {
   const { t, locale } = await getT();
   return (
-    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={locale} className="h-full antialiased">
       {/* Browser extensions often add attributes to <body> before React hydrates; this only
           ignores attribute differences on <body> itself, not in the page content. */}
       <body className="min-h-full" suppressHydrationWarning>

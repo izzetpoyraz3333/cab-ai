@@ -50,3 +50,6 @@ next-env.d.ts
 
 # embedded database (PGlite) and other local data
 /.data/
+
+# hosting bundles (contain .env.production secrets)
+/deploy/

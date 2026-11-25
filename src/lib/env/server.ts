@@ -18,6 +18,12 @@ const serverSchema = z.object({
   DATABASE_SSL: z.enum(["require", "no-verify", "disable"]).default("require"),
   DB_AUTO_MIGRATE: bool,
   DATA_DIR: z.string().default(".data"),
+  // Hosting without a shell: grant admin to this registered account on boot while no admin exists.
+  INITIAL_ADMIN_EMAIL: z.email().optional(),
+  // Restore the embedded database from DATA_DIR/backups/<name> on boot, only if no database exists yet.
+  RESTORE_BACKUP: z.string().regex(/^[\w.-]{1,80}$/, "must be a backup folder name").optional(),
+  // Backups kept by POST /api/cron/backup (older ones are deleted).
+  BACKUP_KEEP: z.coerce.number().int().min(1).max(60).default(7),
   // --- auth & crypto
   APP_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
   GOOGLE_CLIENT_ID: z.string().min(10).optional(),

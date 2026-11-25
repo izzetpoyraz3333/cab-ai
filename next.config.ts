@@ -45,6 +45,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // `npm run deploy:package` builds a self-contained server (server.js + traced node_modules)
+  // for Node hosting panels; regular builds stay as-is so `next start` keeps working.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const, outputFileTracingRoot: process.cwd() } : {}),
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

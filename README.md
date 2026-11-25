@@ -92,6 +92,23 @@ Then:
 The embedded database also works in production for a **single** long-running server with a
 persistent disk (`DATA_DIR`). Use an external PostgreSQL for serverless or multiple instances.
 
+### Node hosting panel without SSH (cPanel / Plesk)
+
+Everything is built on your computer and uploaded as one zip; nothing runs on the server but the app.
+
+```bash
+npm run deploy:init      # creates .env.production (fresh APP_SECRET/CRON_SECRET, copies your integrations)
+# edit NEXT_PUBLIC_SITE_URL (https domain) and DATA_DIR (/home/<user>/vyra-data, outside public_html)
+npm run deploy:package   # preflight → standalone build → Linux binaries → smoke test → deploy/vyra-ai-<time>.zip
+```
+
+Upload, extract into a folder outside `public_html`, create a Node.js app with startup file
+`app.js`, and follow `scripts/deploy/KURULUM.md` (also inside the zip, in Turkish). Shell-free
+operations: migrations run on boot; `INITIAL_ADMIN_EMAIL` makes the first admin; cron calls
+`POST /api/cron/backup` (online backup, keeps `BACKUP_KEEP`) and `/api/cron/digest`;
+`RESTORE_BACKUP=<folder>` restores on the next start. A lock file keeps the embedded database
+to a single process.
+
 ### Google sign-in
 
 Google Cloud Console → APIs & Services → Credentials → *OAuth client ID* (Web application).

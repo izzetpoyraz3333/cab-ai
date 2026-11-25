@@ -1,6 +1,6 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { mkdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getServerEnv } from "@/lib/env/server";
 import { loadMigrations, migrate } from "./migrator.mjs";
@@ -23,8 +23,10 @@ export type QueryResult<T> = { rows: T[]; rowCount: number };
 export interface Tx {
   query<T = Row>(sql: string, params?: unknown[]): Promise<QueryResult<T>>;
 }
-interface Driver {
+export interface Driver {
   transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
+  /** Embedded only: a gzipped dump of the data directory, taken while the app runs. */
+  dump?: () => Promise<Blob>;
 }
 
 /** Normalise timestamps to ISO strings and counts to numbers, identically for both drivers. */
@@ -92,11 +94,66 @@ export function pgliteResult<T>(r: { rows: unknown[]; affectedRows?: number }): 
   return { rows: r.rows as T[], rowCount: r.rows.length > 0 ? r.rows.length : (r.affectedRows ?? 0) };
 }
 
+/**
+ * The embedded database must be opened by ONE process. Hosting panels (Passenger) can start a
+ * second instance; without this lock both would write the same files and corrupt them. A lock
+ * left by a crashed process (its PID no longer runs) is taken over.
+ */
+export function acquireLock(dataDir: string) {
+  const lock = join(dataDir, "pglite.lock");
+  if (existsSync(lock)) {
+    const pid = Number(readFileSync(lock, "utf8").trim());
+    let alive = false;
+    if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) {
+      try {
+        process.kill(pid, 0);
+        alive = true;
+      } catch (error) {
+        // EPERM: the process exists but belongs to someone else — still alive.
+        alive = (error as NodeJS.ErrnoException).code === "EPERM";
+      }
+    }
+    if (alive) {
+      throw new Error(`The embedded database is already open in process ${pid}. Run a single instance of the app (see DEPLOY.md).`);
+    }
+  }
+  writeFileSync(lock, String(process.pid));
+  const release = () => {
+    try {
+      if (readFileSync(lock, "utf8").trim() === String(process.pid)) rmSync(lock);
+    } catch {
+      /* already gone */
+    }
+  };
+  // Next.js exits the process on SIGTERM/SIGINT itself; a hard kill leaves a stale lock, which
+  // the PID check above takes over.
+  process.once("exit", release);
+}
+
+/** RESTORE_BACKUP: the gzipped data directory to load, when no database exists yet. */
+function restoreSource(dataDir: string, dir: string): Blob | undefined {
+  const name = getServerEnv().RESTORE_BACKUP;
+  if (!name) return undefined;
+  if (existsSync(join(dir, "PG_VERSION"))) {
+    console.warn(`[db] RESTORE_BACKUP=${name} ignored: a database already exists. Rename ${dir} first to restore.`);
+    return undefined;
+  }
+  const backup = join(dataDir, "backups", name);
+  const file = join(backup, "database.tar.gz");
+  if (!existsSync(file)) throw new Error(`RESTORE_BACKUP: ${file} not found`);
+  const uploads = join(backup, "uploads");
+  if (existsSync(uploads)) cpSync(uploads, join(dataDir, "uploads"), { recursive: true });
+  console.info(`[db] restoring the embedded database from ${backup}`);
+  return new Blob([readFileSync(file)]);
+}
+
 async function createEmbeddedDriver(dataDir: string): Promise<Driver> {
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = resolve(dataDir, "pglite");
   mkdirSync(dir, { recursive: true });
-  const db = new PGlite(dir, { parsers: TYPE_PARSERS });
+  acquireLock(dataDir);
+  const loadDataDir = restoreSource(dataDir, dir);
+  const db = new PGlite(dir, { parsers: TYPE_PARSERS, ...(loadDataDir ? { loadDataDir } : {}) });
   await db.waitReady;
   const applied = await migrate(
     { query: (s, p) => db.query(s, p), exec: (s) => db.exec(s) },
@@ -105,6 +162,7 @@ async function createEmbeddedDriver(dataDir: string): Promise<Driver> {
   );
   if (applied.length) console.info(`[db] embedded database ready at ${join(dataDir, "pglite")}`);
   return {
+    dump: async () => db.dumpDataDir("gzip") as Promise<Blob>,
     transaction: (fn) =>
       db.transaction(async (tx) =>
         fn({
@@ -122,13 +180,45 @@ const globalForDb = globalThis as unknown as { __vyraDb?: Promise<Driver> };
 function driver(): Promise<Driver> {
   globalForDb.__vyraDb ??= (async () => {
     const env = getServerEnv();
-    return env.DATABASE_URL ? createPgDriver(env.DATABASE_URL) : createEmbeddedDriver(env.DATA_DIR);
+    const d = await (env.DATABASE_URL ? createPgDriver(env.DATABASE_URL) : createEmbeddedDriver(env.DATA_DIR));
+    if (env.INITIAL_ADMIN_EMAIL) await bootstrapInitialAdmin(d, env.INITIAL_ADMIN_EMAIL);
+    return d;
   })().catch((error) => {
     // Don't cache a failed connection: the next request retries.
     globalForDb.__vyraDb = undefined;
     throw error;
   });
   return globalForDb.__vyraDb;
+}
+
+/**
+ * INITIAL_ADMIN_EMAIL: on hosting without a shell (no `npm run admin:grant`), make that
+ * registered, email-verified account the first administrator — only while no admin exists, so
+ * the variable can't be used to add admins later. Audited like the CLI grant.
+ */
+export async function bootstrapInitialAdmin(d: Driver, email: string) {
+  await d.transaction(async (tx) => {
+    const admins = await tx.query("select 1 from public.user_roles where role = 'admin' limit 1");
+    if (admins.rows.length) return;
+    const user = await tx.query<{ id: string }>("select id from auth.users where email = $1 and email_verified_at is not null", [email.toLowerCase()]);
+    const id = user.rows[0]?.id;
+    if (!id) {
+      console.warn("[db] INITIAL_ADMIN_EMAIL: no verified account with that email yet — register and confirm it, then restart the app.");
+      return;
+    }
+    await tx.query("insert into public.user_roles (user_id, role) values ($1, 'admin') on conflict do nothing", [id]);
+    await tx.query(
+      "insert into public.admin_audit_logs (actor_id, action, target_type, target_id, details) values (null, 'user.role_granted', 'user', $1, $2::jsonb)",
+      [id, JSON.stringify({ role: "admin", via: "INITIAL_ADMIN_EMAIL" })],
+    );
+    console.info("[db] INITIAL_ADMIN_EMAIL: administrator granted. Remove the variable now.");
+  });
+}
+
+/** Embedded database only: a gzipped dump taken while the app keeps running (null for PostgreSQL). */
+export async function dumpEmbeddedDatabase(): Promise<Blob | null> {
+  const d = await driver();
+  return d.dump ? d.dump() : null;
 }
 
 /** Open the database (and migrate, where enabled) before the first request arrives. */
