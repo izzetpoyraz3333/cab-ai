@@ -79,5 +79,5 @@ export function exportName(title: string, format: PostFormat) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 40);
-  return `${slug || "vyra-post"}-${format}.png`;
+  return `${slug || "cab-post"}-${format}.png`;
 }

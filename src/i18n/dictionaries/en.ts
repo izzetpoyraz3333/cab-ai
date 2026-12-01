@@ -5,9 +5,9 @@
  */
 export const en = {
   meta: {
-    title: "VYRA AI — Creative intelligence workspace",
+    title: "Cab Ai — Creative intelligence workspace",
     description:
-      "VYRA AI is a creative workspace for marketers and designers: define your brand once, generate on-brand campaigns and image prompts, and keep every result organised in one place.",
+      "Cab Ai is a creative workspace for marketers and designers: define your brand once, generate on-brand campaigns and image prompts, and keep every result organised in one place.",
   },
 
   common: {
@@ -97,7 +97,7 @@ export const en = {
     navigation: "Navigation",
     applicationSections: "Application sections",
     application: "Application",
-    home: "VYRA AI home",
+    home: "Cab Ai home",
     adminBadge: "Admin",
   },
 
@@ -172,15 +172,15 @@ export const en = {
       privacy: "Privacy",
       terms: "Terms",
       tagline: "Your ideas. Amplified by AI.",
-      copyright: "© 2026 VYRA AI. A portfolio project — not affiliated with any AI provider.",
+      copyright: "© 2026 Cab Ai. A portfolio project — not affiliated with any AI provider.",
     },
     hero: {
       badge: "New",
-      badgeShort: "Meet the VYRA studio",
+      badgeShort: "Meet the Cab Ai studio",
       badgeLong: "Campaign Studio, Visual Lab and Brand Intelligence",
       titleLine1: "Your ideas.",
       titleLine2: "Amplified by AI.",
-      body: "VYRA turns a short brief into on-brand campaigns, copy variations and art-directed image prompts — and keeps every result organised so you can refine and reuse it.",
+      body: "Cab Ai turns a short brief into on-brand campaigns, copy variations and art-directed image prompts — and keeps every result organised so you can refine and reuse it.",
       primary: "Start creating",
       secondary: "Try it live",
       fineprint: "Free plan · No credit card required",
@@ -189,7 +189,7 @@ export const en = {
     threeD: {
       eyebrow: "3D Lab",
       title: "From a sentence to a 3D scene",
-      body: "Describe a scene and VYRA composes it from primitives, lights and materials — rendered live in your browser. This one is interactive: drag to orbit, scroll to zoom.",
+      body: "Describe a scene and Cab Ai composes it from primitives, lights and materials — rendered live in your browser. This one is interactive: drag to orbit, scroll to zoom.",
       points: ["Export as .glb for Blender, Figma or the web", "View it in AR on your phone", "A ready mesh prompt for text-to-3D tools"],
       cta: "Open 3D Lab",
       sceneTitle: "Launch podium",
@@ -229,7 +229,7 @@ export const en = {
       campaign: {
         name: "AI Campaign Studio",
         headline: "From a one-line brief to a complete campaign.",
-        body: "Describe the goal, the audience and the platform. VYRA returns a campaign concept with headlines, primary text variations, calls to action and platform-specific adaptations, as structured content you can edit, not a wall of chat text.",
+        body: "Describe the goal, the audience and the platform. Cab Ai returns a campaign concept with headlines, primary text variations, calls to action and platform-specific adaptations, as structured content you can edit, not a wall of chat text.",
         points: ["Seven campaign objectives", "Platform-aware copy for nine channels", "Edit, regenerate and keep every version"],
         steps: ["Choose an objective and platform", "Describe product, audience and key message", "Pick a brand profile, tone and language", "Edit the result, save it to a project, export it"],
       },
@@ -242,7 +242,7 @@ export const en = {
       },
       brand: {
         name: "Brand Intelligence",
-        headline: "Teach VYRA your brand once.",
+        headline: "Teach Cab Ai your brand once.",
         body: "Store tone of voice, audience, colours, preferred and forbidden phrases. Every generation can use that profile, so results sound like you from the first draft.",
         points: ["Multiple brand profiles", "Forbidden-phrase guardrails", "Colour palette and typography notes", "Reusable across every tool"],
         steps: ["Name the brand and describe the business", "Add voice, personality and audience", "List phrases to use and to avoid", "Select it in any tool"],
@@ -262,11 +262,11 @@ export const en = {
         steps: ["Generate — it's saved automatically", "Star the best versions", "File them into a project", "Search and reuse later"],
       },
       assistant: {
-        name: "VYRA Assistant",
+        name: "Cab Ai Assistant",
         headline: "Not sure where to start? Ask.",
         body: "The assistant recommends the right tool, drafts campaign briefs and summarises your saved work. It can only read your own content and never takes action without you.",
         points: ["Tool recommendations", "One-click campaign brief drafts", "Read-only by design"],
-        steps: ["Ask a question in plain language", "VYRA picks the right tool", "Get an answer and next steps", "Open a drafted brief in Campaign Studio"],
+        steps: ["Ask a question in plain language", "Cab Ai picks the right tool", "Get an answer and next steps", "Open a drafted brief in Campaign Studio"],
       },
     },
     brandDemo: {
@@ -305,12 +305,12 @@ export const en = {
       ],
     },
     comparison: {
-      eyebrow: "Why VYRA",
+      eyebrow: "Why Cab Ai",
       title: "One workspace instead of five tabs.",
-      body: "A general chatbot forgets your brand between conversations. Point tools don't talk to each other. VYRA keeps the context and the results together.",
-      caption: "How VYRA AI compares to other approaches",
+      body: "A general chatbot forgets your brand between conversations. Point tools don't talk to each other. Cab Ai keeps the context and the results together.",
+      caption: "How Cab Ai compares to other approaches",
       capability: "Capability",
-      columns: ["VYRA AI", "Generic chatbot", "Separate point tools"],
+      columns: ["Cab Ai", "Generic chatbot", "Separate point tools"],
       rows: [
         "Remembers your brand voice",
         "Structured, editable campaign output",
@@ -337,7 +337,7 @@ export const en = {
     },
     faqSection: { eyebrow: "FAQ", title: "Questions, answered." },
     faqs: [
-      { q: "Which AI model does VYRA use?", a: "Text generation runs on Google Gemini through a provider layer, so additional providers can be added later. The model used for each result is shown in your history." },
+      { q: "Which AI model does Cab Ai use?", a: "Text generation runs on Google Gemini through a provider layer, so additional providers can be added later. The model used for each result is shown in your history." },
       { q: "Does the Visual Lab generate images?", a: "Today the Visual Lab builds optimised image prompts that you can use in any image generator. Direct image rendering will be added once an image provider is connected, and the app will say so clearly." },
       { q: "What is a credit?", a: "Each AI generation costs a small number of credits, shown before you generate. Credits are only consumed when a generation succeeds, and your balance resets every calendar month." },
       { q: "Is my content private?", a: "Yes. Brand profiles, projects and generated content are only visible to your account, enforced by database row-level security, not just by the interface." },
@@ -387,13 +387,13 @@ export const en = {
     },
     about: {
       metaTitle: "About",
-      metaDescription: "Why VYRA AI exists and the principles behind it.",
+      metaDescription: "Why Cab Ai exists and the principles behind it.",
       eyebrow: "About",
       title: "Creative tools should remember the work.",
-      body: "VYRA AI started from a simple frustration: every AI tool forgets your brand the moment you close the tab.",
+      body: "Cab Ai started from a simple frustration: every AI tool forgets your brand the moment you close the tab.",
       paragraphs: [
         "Designers, marketers and small business owners now juggle a chatbot for copy, another tool for image prompts, a document for brand guidelines and a folder full of screenshots. Context gets lost at every hand-off.",
-        "VYRA brings those steps into one workspace. You describe your brand once; Campaign Studio, Visual Lab and the Assistant use that context; and everything you generate lands in a library you can search, organise and reuse.",
+        "Cab Ai brings those steps into one workspace. You describe your brand once; Campaign Studio, Visual Lab and the Assistant use that context; and everything you generate lands in a library you can search, organise and reuse.",
       ],
       principlesTitle: "Principles",
       principles: [
@@ -404,7 +404,7 @@ export const en = {
         ["Two languages from day one.", "The full interface is available in English and Turkish."],
       ],
       statusTitle: "Status",
-      status: "VYRA AI is an independent project in active development. Questions or feedback?",
+      status: "Cab Ai is an independent project in active development. Questions or feedback?",
       contactLink: "Get in touch",
     },
     contact: {
@@ -434,7 +434,7 @@ export const en = {
         { h: "What we collect", list: ["Account data: your email address and, optionally, a display name and language preference.", "Content you create: brand profiles, projects, campaign briefs and generated results.", "Usage records: which AI feature was used, when, the credits consumed and whether it succeeded."] },
         { h: "How we use it", p: "To provide the service, enforce plan limits and keep the platform secure. We do not sell personal data. We do not store payment card details." },
         { h: "AI processing", p: "When you generate content, the relevant brief and brand context are sent to our AI provider (currently Google Gemini) to produce the result. Generation logs store metadata such as the feature, model and outcome — not your full prompt." },
-        { h: "Storage and security", p: "Data is stored in a PostgreSQL database operated by VYRA AI. Row-level security ensures only your account can read your content. Passwords are stored only as salted scrypt hashes, never in readable form." },
+        { h: "Storage and security", p: "Data is stored in a PostgreSQL database operated by Cab Ai. Row-level security ensures only your account can read your content. Passwords are stored only as salted scrypt hashes, never in readable form." },
         { h: "Cookies", p: "We use essential cookies only: one to keep you signed in and one to remember your interface language." },
         { h: "Community", p: "If you share prompts or work in the community, they are public under your username together with your display name, bio, likes and comments. Your email address is never shown. You can remove anything you shared at any time." },
         { h: "Retention", p: "We keep your data while your account exists. When you delete your account, your data is deleted immediately; security logs (sign-in rate limits) expire within an hour and administrator audit records keep only an anonymous reference." },
@@ -445,7 +445,7 @@ export const en = {
     terms: {
       title: "Terms of service",
       sections: [
-        { h: "The service", p: "VYRA AI provides AI-assisted tools for drafting marketing content. Output is generated by third-party AI models and may be inaccurate, incomplete or similar to content produced for others. Review everything before you publish it." },
+        { h: "The service", p: "Cab Ai provides AI-assisted tools for drafting marketing content. Output is generated by third-party AI models and may be inaccurate, incomplete or similar to content produced for others. Review everything before you publish it." },
         { h: "Your account", p: "You are responsible for activity under your account and for keeping your credentials secure. We may suspend accounts that abuse the service, attempt to bypass usage limits or access other users' data." },
         { h: "Acceptable use", list: ["Do not generate unlawful, deceptive, hateful or infringing content.", "Do not attempt to reverse-engineer, overload or circumvent the platform's limits.", "Do not use the service to impersonate real people or organisations."] },
         { h: "Your content", p: "You keep the rights to the briefs you write. Subject to the AI provider's terms, you may use generated output for your own projects." },
@@ -489,7 +489,7 @@ export const en = {
     useAuthenticator: "Use the authenticator app",
     loginMeta: "Sign in",
     loginTitle: "Welcome back",
-    loginPrompt: "New to VYRA?",
+    loginPrompt: "New to Cab Ai?",
     loginPromptLink: "Create an account",
     registerMeta: "Create your account",
     registerTitle: "Create your workspace",
@@ -527,7 +527,7 @@ export const en = {
     notConfiguredTitle: "Authentication isn't configured",
     notConfiguredBody: "Set {url} and {key} in {file}, then restart the dev server.",
     asideQuote: "Define your brand once. Every campaign, caption and image prompt starts from it.",
-    asideFooter: "The VYRA workflow · Brief → Generate → Refine → Reuse",
+    asideFooter: "The Cab Ai workflow · Brief → Generate → Refine → Reuse",
   },
 
   mfa: {
@@ -617,7 +617,7 @@ export const en = {
     metaTitle: "Campaign Studio",
     eyebrow: "Create",
     title: "Campaign Studio",
-    description: "Describe the goal and audience. VYRA drafts a complete campaign you can edit, save and reuse.",
+    description: "Describe the goal and audience. Cab Ai drafts a complete campaign you can edit, save and reuse.",
     name: "Campaign name",
     namePlaceholder: "Spring e-bike launch",
     objective: "Objective",
@@ -703,7 +703,7 @@ export const en = {
     style: "Style",
     ratio: "Aspect ratio",
     lighting: "Lighting",
-    letVyraDecide: "Let VYRA decide",
+    letCabDecide: "Let Cab Ai decide",
     platform: "Platform",
     any: "Any",
     composition: "Composition",
@@ -718,7 +718,7 @@ export const en = {
     build: "Build image prompt",
     composing: "Composing your prompt",
     placeholderTitle: "Art-direct before you render",
-    placeholderBody: "VYRA turns your idea into a detailed, structured prompt — plus a short version, a negative prompt and alternative directions — for use in any image generator.",
+    placeholderBody: "Cab Ai turns your idea into a detailed, structured prompt — plus a short version, a negative prompt and alternative directions — for use in any image generator.",
     historyTitle: "Prompt history",
     result: {
       prompt: "Image prompt",
@@ -729,13 +729,13 @@ export const en = {
       tips: "Tips",
       copyLabel: "Copy {label}",
       copyVariation: "Copy variation {n}",
-      notImage: "This is a prompt, not an image. Paste it into your image generator of choice. Direct image rendering in VYRA is not connected yet.",
+      notImage: "This is a prompt, not an image. Paste it into your image generator of choice. Direct image rendering in Cab Ai is not connected yet.",
     },
   },
 
   assistant: {
     metaTitle: "Assistant",
-    title: "VYRA Assistant",
+    title: "Cab Ai Assistant",
     description: "Get pointed to the right tool, draft a campaign brief, or find and summarise your own saved work.",
     ask: "Ask the assistant",
     placeholder: "Ask which tool to use, get a campaign brief drafted, or find something you saved…",
@@ -862,7 +862,7 @@ export const en = {
     metaTitle: "Brands",
     eyebrow: "Brand Intelligence",
     title: "Brands",
-    description: "Teach VYRA each brand's voice once. Choose a brand in any tool and results follow its guidelines.",
+    description: "Teach Cab Ai each brand's voice once. Choose a brand in any tool and results follow its guidelines.",
     newBrand: "New brand",
     emptyTitle: "No brand profiles yet",
     emptyBody: "Add your tone of voice, audience, colours and phrases to avoid. It takes about three minutes.",
@@ -891,7 +891,7 @@ export const en = {
       description: "What the business does",
       products: "Products and services",
       website: "Website",
-      websiteHint: "Stored for reference only — VYRA does not visit or crawl it.",
+      websiteHint: "Stored for reference only — Cab Ai does not visit or crawl it.",
       voice: "Voice & audience",
       audience: "Target audience",
       tone: "Tone of voice",
@@ -901,7 +901,7 @@ export const en = {
       preferred: "Phrases to use",
       listHint: "One per line or comma-separated.",
       forbidden: "Phrases to never use",
-      forbiddenHint: "VYRA instructs the AI to avoid these.",
+      forbiddenHint: "Cab Ai instructs the AI to avoid these.",
       visual: "Visual identity",
       colors: "Brand colours",
       colorsHint: "Hex values, e.g. #8B5CF6, #0EA5E9",
@@ -1301,14 +1301,14 @@ export const en = {
   community: {
     remixOf: "Remix of",
     metaTitle: "Community",
-    metaDescription: "Discover the most-liked prompts, campaigns, image prompts and 3D scenes shared by VYRA creators.",
+    metaDescription: "Discover the most-liked prompts, campaigns, image prompts and 3D scenes shared by Cab Ai creators.",
     eyebrow: "Community",
     title: "Community",
-    description: "Discover prompts and work shared by VYRA creators. Like, comment, follow and remix.",
+    description: "Discover prompts and work shared by Cab Ai creators. Like, comment, follow and remix.",
     showcase: "Showcase",
     prompts: "Prompts",
     promptsTitle: "Community prompts",
-    promptsDescription: "The most-liked and trending prompts from VYRA creators and our curators. Save any of them to your own library.",
+    promptsDescription: "The most-liked and trending prompts from Cab Ai creators and our curators. Save any of them to your own library.",
     sorts: { trending: "Trending", new: "Newest", following: "Following", top: "Most liked" },
     kinds: { all: "All work", campaign: "Campaigns", visual_prompt: "Image prompts", scene_3d: "3D scenes" },
     sort: "Sort",
@@ -1343,7 +1343,7 @@ export const en = {
     forkCount: "{n} saves",
     openMyPrompts: "Open my prompts",
     by: "by {name}",
-    curated: "VYRA curated",
+    curated: "Cab Ai curated",
     follow: "Follow",
     following: "Following",
     followers: "{n} followers",
@@ -1391,7 +1391,7 @@ export const en = {
     commentInvalid: "Write a comment of up to 1,000 characters.",
     reportInvalid: "Choose a reason for the report.",
     publishInvalid: "Check the caption and tags.",
-    profileMeta: "{name} on VYRA AI",
+    profileMeta: "{name} on Cab Ai",
     yourProfile: "This is your public profile.",
     editProfile: "Edit profile",
     postMeta: "Community post",
@@ -1441,7 +1441,7 @@ export const en = {
     metaTitle: "3D Lab",
     eyebrow: "Create",
     title: "3D Lab",
-    description: "Describe an object or a scene. VYRA composes it in 3D that you can orbit, share and export as glTF.",
+    description: "Describe an object or a scene. Cab Ai composes it in 3D that you can orbit, share and export as glTF.",
     modeTitle: "Scene composer mode",
     modeBody: "Scenes are built from primitive shapes and rendered live in your browser. For sculpted production meshes, copy the mesh prompt into a dedicated text-to-3D generator — no mesh-generation provider is connected yet.",
     describe: "Describe the scene",
@@ -1587,7 +1587,7 @@ export const en = {
   localize: {
     button: "Adapt to another language",
     title: "Adapt this campaign",
-    body: "VYRA rewrites the whole campaign for a native audience — idioms, references and calls to action included — and saves it as a new library item.",
+    body: "Cab Ai rewrites the whole campaign for a native audience — idioms, references and calls to action included — and saves it as a new library item.",
     language: "Language",
     start: "Adapt campaign",
     working: "Adapting… this usually takes 10–30 seconds.",
@@ -1826,7 +1826,7 @@ export const en = {
     audience: "Audiences & platforms",
     direction: "Creative direction",
     palette: "Brand palette",
-    madeWith: "This presentation was made with VYRA AI.",
+    madeWith: "This presentation was made with Cab Ai.",
   },
 
   challenges: {
@@ -1959,7 +1959,7 @@ export const en = {
   },
 
   setup: {
-    title: "Get the most out of VYRA",
+    title: "Get the most out of Cab Ai",
     progress: "{done} of {total} done",
     hide: "Hide checklist",
     done: "done",
@@ -1978,7 +1978,7 @@ export const en = {
     meta: "System status",
     eyebrow: "Status",
     title: "System status",
-    body: "Live checks of the services behind VYRA, measured when you open this page.",
+    body: "Live checks of the services behind Cab Ai, measured when you open this page.",
     allUp: "All systems operational",
     degraded: "Some systems are having problems",
     checkedAt: "Checked {time}",
@@ -2004,7 +2004,7 @@ export const en = {
   built: {
     meta: "How it's built",
     eyebrow: "Engineering",
-    title: "How VYRA is built",
+    title: "How Cab Ai is built",
     body: "A self-contained AI SaaS: our own authentication, our own PostgreSQL with row-level security, and an AI layer that survives provider outages. No third-party auth or database service.",
     numbers: [
       ["300+", "unit & database tests"],
@@ -2191,7 +2191,7 @@ export const en = {
     closed: "This poll is closed.",
     invalid: "Pick at least two headlines and write a question.",
     limit: "You've reached the limit of 100 polls. Delete an old one first.",
-    madeWith: "Made with VYRA AI — campaigns, previews and polls in one place.",
+    madeWith: "Made with Cab Ai — campaigns, previews and polls in one place.",
   },
 
   designer: {
@@ -2247,7 +2247,7 @@ export const en = {
     words: "Words",
     say: "Say",
     neverSay: "Never say",
-    madeWith: "This guide was generated from a VYRA AI brand profile.",
+    madeWith: "This guide was generated from a Cab Ai brand profile.",
   },
 
   board: {

@@ -3,7 +3,7 @@
  * Build a ready-to-upload bundle for a Node hosting panel without SSH (cPanel / Plesk).
  * Usage: npm run deploy:package      (after `npm run deploy:init` and editing .env.production)
  *
- * Output: deploy/vyra-ai/ and deploy/vyra-ai-<time>.zip, containing
+ * Output: deploy/cab-ai/ and deploy/cab-ai-<time>.zip, containing
  *   app.js                 startup file for the panel (loads .env.production, starts server.js)
  *   server.js, .next/      the standalone Next.js server and build
  *   node_modules/          only what the server needs, plus sharp's Linux x64 binaries
@@ -21,7 +21,7 @@ import { join, resolve } from "node:path";
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, "deploy");
-const APP = join(OUT, "vyra-ai");
+const APP = join(OUT, "cab-ai");
 const isWin = process.platform === "win32";
 // Windows ships bsdtar (handles C:\ paths and writes .zip); a GNU tar from Git Bash would not.
 const winTar = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
@@ -56,7 +56,7 @@ const errors = [];
 const warnings = [];
 const site = env.NEXT_PUBLIC_SITE_URL ?? "";
 if (!/^https:\/\/[^/\s]+\.[^/\s]+$/.test(site.replace(/\/$/, "")) || site.includes("ALAN-ADINIZ")) errors.push("NEXT_PUBLIC_SITE_URL must be your https:// domain (no path)");
-if (!env.DATA_DIR || env.DATA_DIR.includes("CPANEL-KULLANICI") || !env.DATA_DIR.startsWith("/")) errors.push("DATA_DIR must be an absolute server path outside public_html, e.g. /home/<user>/vyra-data");
+if (!env.DATA_DIR || env.DATA_DIR.includes("CPANEL-KULLANICI") || !env.DATA_DIR.startsWith("/")) errors.push("DATA_DIR must be an absolute server path outside public_html, e.g. /home/<user>/cab-data");
 if (/public_html/.test(env.DATA_DIR ?? "")) errors.push("DATA_DIR must not be inside public_html (it would be downloadable)");
 if ((env.APP_SECRET ?? "").length < 32) errors.push("APP_SECRET must be at least 32 characters");
 if ((env.CRON_SECRET ?? "").length < 24) errors.push("CRON_SECRET must be at least 24 characters (needed for backups)");
@@ -87,7 +87,7 @@ const standalone = join(ROOT, ".next", "standalone");
 if (!existsSync(join(standalone, "server.js"))) fail("Standalone output not found (.next/standalone/server.js).");
 
 // ---------------------------------------------------------------- 3. assemble
-step(3, "Assembling deploy/vyra-ai");
+step(3, "Assembling deploy/cab-ai");
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(APP, { recursive: true });
 cpSync(standalone, APP, { recursive: true });
@@ -105,7 +105,7 @@ cpSync(join(ROOT, "scripts", "deploy", "KURULUM.md"), join(APP, "KURULUM.md"));
 step(4, "Adding sharp's Linux x64 binaries (image uploads)");
 const sharpPkg = JSON.parse(readFileSync(join(ROOT, "node_modules", "sharp", "package.json"), "utf8"));
 const want = ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"];
-const tmp = mkdtempSync(join(tmpdir(), "vyra-sharp-"));
+const tmp = mkdtempSync(join(tmpdir(), "cab-sharp-"));
 for (const name of want) {
   const version = sharpPkg.optionalDependencies?.[name];
   if (!version) fail(`sharp ${sharpPkg.version} does not list ${name}`);
@@ -141,7 +141,7 @@ console.log("  ✓ pglite.wasm, pglite.data");
 
 // ---------------------------------------------------------------- 6. smoke test
 step(6, "Smoke test: starting the bundle locally");
-const smokeData = mkdtempSync(join(tmpdir(), "vyra-smoke-"));
+const smokeData = mkdtempSync(join(tmpdir(), "cab-smoke-"));
 const port = 3490;
 const base = `http://127.0.0.1:${port}`;
 let log = "";
@@ -182,7 +182,7 @@ function smokeFail(msg) {
 let run = await startBundle();
 if (!run.health) smokeFail("Smoke test: /api/health never answered.");
 // A browser keeps the language cookie the first visit sets; fetch doesn't, so send it.
-const home = (await fetch(`${base}/`, { redirect: "manual", headers: { cookie: "vyra_locale=en" } })).status;
+const home = (await fetch(`${base}/`, { redirect: "manual", headers: { cookie: "cab_locale=en" } })).status;
 if (home !== 200) smokeFail(`Smoke test: home page answered ${home}, expected 200.`);
 console.log(`  ✓ /api/health ok (database ${run.health.database?.latencyMs ?? "?"} ms), home page 200`);
 
@@ -203,7 +203,7 @@ rmSync(smokeData, { recursive: true, force: true });
 // ---------------------------------------------------------------- 7. zip
 step(7, "Creating the zip");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 16);
-const zip = join(OUT, `vyra-ai-${stamp}.zip`);
+const zip = join(OUT, `cab-ai-${stamp}.zip`);
 const zipped = isWin
   ? spawnSync(TAR, ["-a", "-c", "-f", zip, "-C", APP, "."], { encoding: "utf8" })
   : spawnSync("zip", ["-qr", zip, "."], { cwd: APP, encoding: "utf8" });

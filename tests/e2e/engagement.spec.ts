@@ -25,7 +25,7 @@ test("the engineering page explains the architecture, security and tests", async
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "How it is built" }).click();
   await expectPath(page, /^\/built$/);
-  await expect(page.getByRole("heading", { name: "How VYRA is built", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How Cab Ai is built", level: 1 })).toBeVisible();
   await expect(page.getByRole("img", { name: "Next.js app" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Defence in depth" })).toBeVisible();
   await expect(page.getByText("Row-level security", { exact: true })).toBeVisible();
@@ -50,14 +50,14 @@ test("the status page and health check report live component state", async ({ br
 test("the dashboard shows a setup checklist that can be hidden", async ({ browser }) => {
   const { context, page } = await as(browser, "b");
   await page.goto("/dashboard");
-  const checklist = page.getByRole("region", { name: "Get the most out of VYRA" });
+  const checklist = page.getByRole("region", { name: "Get the most out of Cab Ai" });
   await expect(checklist).toBeVisible();
   await expect(checklist.getByRole("progressbar")).toBeVisible();
   await expect(checklist.getByRole("link", { name: /Create your brand profile/ })).toBeVisible();
   await checklist.getByRole("button", { name: "Hide checklist" }).click();
   await expect(checklist).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("region", { name: "Get the most out of VYRA" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Get the most out of Cab Ai" })).toHaveCount(0);
   await context.close();
 });
 

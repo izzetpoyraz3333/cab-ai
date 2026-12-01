@@ -1,4 +1,4 @@
-# VYRA AI — Project Plan
+# Cab Ai — Project Plan
 
 ## Starting condition (2026-10-28)
 

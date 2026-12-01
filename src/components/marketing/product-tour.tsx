@@ -202,7 +202,7 @@ function ShareScene() {
     <div className="space-y-4" aria-hidden>
       <div className="rounded-xl border border-border bg-surface p-4">
         <p className="text-xs text-subtle">{s.link}</p>
-        <p className="mt-1 truncate font-mono text-sm text-accent-text">vyra.app/share/7f3c9a…</p>
+        <p className="mt-1 truncate font-mono text-sm text-accent-text">cab.app/share/7f3c9a…</p>
       </div>
       <ul className="space-y-2 text-sm">
         {s.shareValues.map((v) => (

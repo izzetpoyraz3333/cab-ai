@@ -9,7 +9,7 @@ import { E2E_USERS, signIn, stateFile } from "./support/helpers";
  */
 async function dismissCookieNotice(page: Page) {
   await page.goto("/");
-  await page.evaluate(() => window.localStorage.setItem("vyra-cookie-notice", "1"));
+  await page.evaluate(() => window.localStorage.setItem("cab-cookie-notice", "1"));
 }
 
 setup("visitor", async ({ page }) => {

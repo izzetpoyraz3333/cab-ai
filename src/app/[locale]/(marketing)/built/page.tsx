@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { getT } from "@/i18n/server";
 
 /*
- * "How it's built": the engineering behind VYRA for technical visitors. Static content (no
+ * "How it's built": the engineering behind Cab Ai for technical visitors. Static content (no
  * runtime data), so it prerenders. Figures are as of the date shown on the page.
  */
 

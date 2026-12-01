@@ -3,7 +3,7 @@ export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
 /** Cookie the proxy reads to choose the language. Not httpOnly: it is a preference, not a secret. */
-export const LOCALE_COOKIE = "vyra_locale";
+export const LOCALE_COOKIE = "cab_locale";
 
 export const localeNames: Record<Locale, string> = { en: "English", tr: "Türkçe" };
 

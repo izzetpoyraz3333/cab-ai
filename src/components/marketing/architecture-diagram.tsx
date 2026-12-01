@@ -1,5 +1,5 @@
 /**
- * How a request flows through VYRA. Inline SVG with theme tokens, so it stays sharp and
+ * How a request flows through Cab Ai. Inline SVG with theme tokens, so it stays sharp and
  * readable on any screen; the text alternative is the list right after it on the page.
  */
 export function ArchitectureDiagram({ labels }: { labels: Record<"browser" | "edge" | "app" | "db" | "ai" | "mail" | "files" | "rls" | "chain" | "actions", string> }) {

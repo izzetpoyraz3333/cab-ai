@@ -32,7 +32,7 @@ test("a contact message reaches the site inbox, and the address is shown on the 
       },
       { timeout: 15_000 },
     )
-    .toBe(`${INBOX} | [VYRA contact · general] Contact Tester`);
+    .toBe(`${INBOX} | [Cab Ai contact · general] Contact Tester`);
 });
 
 test("the home page no longer shows a roadmap", async ({ page }) => {

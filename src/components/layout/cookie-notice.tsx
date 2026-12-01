@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 
 /*
- * VYRA sets only strictly necessary cookies (session, language, sign-in state), which need no
+ * Cab Ai sets only strictly necessary cookies (session, language, sign-in state), which need no
  * consent under KVKK / ePrivacy — so this is a notice, not a consent wall. The dismissal is a
  * per-browser convenience in localStorage; if storage is unavailable the notice just shows.
  */
 
-const KEY = "vyra-cookie-notice";
+const KEY = "cab-cookie-notice";
 const listeners = new Set<() => void>();
 const read = () => {
   try {

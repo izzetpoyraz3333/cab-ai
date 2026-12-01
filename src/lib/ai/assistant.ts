@@ -7,7 +7,7 @@ import type { TextProvider } from "./types";
 import { DATA_HANDLING_RULES, escapeForTag } from "./prompts/shared";
 
 /*
- * VYRA Assistant: a bounded two-step tool router.
+ * Cab Ai Assistant: a bounded two-step tool router.
  *   1. The model picks ONE tool from a fixed enum (it cannot name arbitrary actions).
  *   2. The server validates the choice and runs it — read-only, through the user's RLS client.
  *   3. The model writes the answer from the tool result, which is passed as untrusted data.
@@ -61,7 +61,7 @@ export type AssistantAnswer = {
 export type AssistantLink = { key: keyof typeof DESTINATIONS | "draft"; href: string };
 
 
-const TOOL_CATALOG = `VYRA tools:
+const TOOL_CATALOG = `Cab Ai tools:
 - campaign_studio: generate a full marketing campaign (headlines, copy, CTAs, platform adaptations) from a brief.
 - visual_lab: build detailed prompts for image generators (style, lighting, composition). It does not render images.
 - brand: store brand voice, audience, colours and forbidden phrases used by every tool.
@@ -114,8 +114,8 @@ export async function runAssistant(
 
   const routed = await provider.generateStructured({
     system: [
-      "You classify a request to VYRA's assistant into exactly one tool.",
-      "recommend_tool: which VYRA tool fits their goal. draft_campaign: they want help writing a campaign or brief.",
+      "You classify a request to Cab Ai's assistant into exactly one tool.",
+      "recommend_tool: which Cab Ai tool fits their goal. draft_campaign: they want help writing a campaign or brief.",
       "find_content: they want to find something they saved (set query to 1–4 search words).",
       "list_projects: they ask about their projects. summarize_recent: they ask what they created recently.",
       "none: general marketing or product questions.",
@@ -135,7 +135,7 @@ export async function runAssistant(
 
   const answered = await provider.generateStructured({
     system: [
-      "You are VYRA Assistant, a concise, practical guide inside a creative marketing workspace.",
+      "You are Cab Ai Assistant, a concise, practical guide inside a creative marketing workspace.",
       TOOL_CATALOG,
       "You cannot perform actions. You may suggest up to three destinations from the tool list; the user decides.",
       "If the tool is draft_campaign, set campaignDraft.include to true and fill every field with a sensible draft brief. Otherwise set include to false and use empty strings, objective \"awareness\" and platform \"instagram\".",

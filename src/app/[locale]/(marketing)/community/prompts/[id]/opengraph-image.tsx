@@ -5,7 +5,7 @@ import { OG_SIZE, shareCard } from "@/lib/og/share-card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "VYRA AI community prompt";
+export const alt = "Cab Ai community prompt";
 
 // Route handlers can't read next/root-params yet, so the language comes from the route params.
 export default async function Image({ params }: { params: Promise<{ id: string; locale: string }> }) {

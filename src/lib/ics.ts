@@ -40,7 +40,7 @@ export function buildIcs(entries: IcsEntry[], opts: { calendarName: string; host
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//VYRA AI//Content calendar//EN",
+    "PRODID:-//Cab Ai//Content calendar//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeIcs(opts.calendarName)}`,

@@ -16,11 +16,11 @@ export async function GET() {
       [user.id],
     ),
   );
-  const body = buildIcs(entries, { calendarName: "VYRA content calendar", host: new URL(publicEnv.siteUrl).host });
+  const body = buildIcs(entries, { calendarName: "Cab Ai content calendar", host: new URL(publicEnv.siteUrl).host });
   return new NextResponse(body, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="vyra-content-calendar.ics"',
+      "Content-Disposition": 'attachment; filename="cab-content-calendar.ics"',
       "Cache-Control": "private, no-store",
     },
   });

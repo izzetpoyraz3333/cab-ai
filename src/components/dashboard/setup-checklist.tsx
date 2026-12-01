@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * it is a per-browser convenience in localStorage (if storage is unavailable it just shows).
  */
 
-const KEY = "vyra-setup-hidden";
+const KEY = "cab-setup-hidden";
 const listeners = new Set<() => void>();
 const read = () => {
   try {

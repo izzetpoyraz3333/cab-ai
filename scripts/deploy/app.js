@@ -27,7 +27,7 @@ process.env.NODE_ENV = "production";
 if (process.env.LISTEN_HOSTNAME) process.env.HOSTNAME = process.env.LISTEN_HOSTNAME;
 else delete process.env.HOSTNAME;
 if (!process.env.DATA_DIR) {
-  console.error("[vyra] DATA_DIR is not set — the database would be created inside the app folder. Set it in .env.production.");
+  console.error("[cab-ai] DATA_DIR is not set — the database would be created inside the app folder. Set it in .env.production.");
 }
 
 require("./server.js");

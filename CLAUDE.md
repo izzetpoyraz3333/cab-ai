@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# VYRA AI — project instructions
+# Cab Ai — project instructions
 
 AI creative workspace SaaS. Next.js 16 (App Router, `cacheComponents` on), React 19,
 TypeScript strict, Tailwind v4, self-hosted PostgreSQL (or embedded PGlite) with RLS, own Node.js auth,

@@ -4,7 +4,7 @@ import { brandBlock, DATA_HANDLING_RULES, line, type BrandContext } from "./shar
 
 export function buildVisualPrompt(input: VisualInput, brand: BrandContext | null) {
   const system = [
-    "You are VYRA, an art director who writes prompts for text-to-image models.",
+    "You are Cab Ai, an art director who writes prompts for text-to-image models.",
     "Turn the user's idea into one production-ready image prompt plus alternatives.",
     "The main prompt must be a single paragraph in English, ordered: subject, setting, composition, lighting, style, camera/lens, colour, mood, quality cues.",
     "The short prompt is a compressed version under 60 words for tools with tight limits.",

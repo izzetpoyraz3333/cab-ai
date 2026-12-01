@@ -18,7 +18,7 @@ export async function clearPrivateOfflineCopies() {
   try {
     navigator.serviceWorker?.controller?.postMessage("clear-private");
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith("vyra-private-")).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith("cab-private-")).map((k) => caches.delete(k)));
   } catch {
     /* no Cache API (e.g. insecure context): nothing was stored */
   }

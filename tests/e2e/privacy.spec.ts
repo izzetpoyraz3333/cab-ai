@@ -35,10 +35,10 @@ test.describe("data export", () => {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download my data" }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(/^vyra-ai-data-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(file.suggestedFilename()).toMatch(/^cab-ai-data-\d{4}-\d{2}-\d{2}\.json$/);
     const text = readFileSync(await file.path(), "utf8");
     const data = JSON.parse(text);
-    expect(data.format).toBe("vyra-ai-export/1");
+    expect(data.format).toBe("cab-ai-export/1");
     expect(data.account.user.email).toBe(E2E_USERS.a.email);
     expect(data.profile.display_name).toBe("Alice Tester");
     expect(data.library.map((x: { title: string }) => x.title)).toContain(SEED_ASSETS.scene);

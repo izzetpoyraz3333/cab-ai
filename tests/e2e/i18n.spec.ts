@@ -30,7 +30,7 @@ test("a /tr prefix switches language, remembers it and redirects to the clean UR
   await expect(page).toHaveURL(/\/pricing$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kredilerle ölçülen basit planlar.");
   const cookies = await context.cookies();
-  expect(cookies.find((c) => c.name === "vyra_locale")?.value).toBe("tr");
+  expect(cookies.find((c) => c.name === "cab_locale")?.value).toBe("tr");
 
   // Remembered on the next visit even without the prefix.
   await page.goto("/features");

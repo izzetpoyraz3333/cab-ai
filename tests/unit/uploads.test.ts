@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
 
-const dir = mkdtempSync(join(tmpdir(), "vyra-uploads-"));
+const dir = mkdtempSync(join(tmpdir(), "cab-uploads-"));
 process.env.DATA_DIR = dir;
 const { MAX_UPLOAD_BYTES, deleteUpload, processImage, readUpload, saveUpload } = await import("@/lib/storage/uploads");
 

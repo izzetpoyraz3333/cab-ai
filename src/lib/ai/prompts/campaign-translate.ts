@@ -4,7 +4,7 @@ import { brandBlock, DATA_HANDLING_RULES, escapeForTag, type BrandContext } from
 /** Localise (not just translate) an existing campaign into another language. */
 export function buildCampaignTranslatePrompt(campaign: CampaignOutput, language: string, brand: BrandContext | null) {
   const system = [
-    `You are VYRA, a senior copywriter and localisation lead. Rewrite the campaign inside <brief> for a ${language}-speaking audience.`,
+    `You are Cab Ai, a senior copywriter and localisation lead. Rewrite the campaign inside <brief> for a ${language}-speaking audience.`,
     "Localise, don't translate word for word: adapt idioms, puns, cultural references, units, dates and calls to action so they read as if written natively.",
     "Keep the same structure and number of items in every list, the same concept and the same factual claims. Add no new claims, prices or guarantees.",
     "Hashtags: use ones a native audience would actually use; keep brand names unchanged.",

@@ -8,8 +8,8 @@ export function safeRedirectPath(value: unknown, fallback = "/dashboard"): strin
   // Reject control characters and backslashes that some browsers normalise into "//".
   if (/[\u0000-\u001f\\]/.test(value)) return fallback;
   try {
-    const url = new URL(value, "http://vyra.local");
-    if (url.origin !== "http://vyra.local") return fallback;
+    const url = new URL(value, "http://cab.local");
+    if (url.origin !== "http://cab.local") return fallback;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return fallback;

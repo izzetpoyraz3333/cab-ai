@@ -77,7 +77,7 @@ export function verifyTotpCode(secretBase32: string, code: string, lastUsedStep:
   return null;
 }
 
-export function otpauthUri(secretBase32: string, account: string, issuer = "VYRA AI") {
+export function otpauthUri(secretBase32: string, account: string, issuer = "Cab Ai") {
   const label = encodeURIComponent(`${issuer}:${account}`);
   const params = new URLSearchParams({ secret: secretBase32, issuer, algorithm: "SHA1", digits: String(DIGITS), period: String(TOTP_PERIOD) });
   return `otpauth://totp/${label}?${params.toString()}`;

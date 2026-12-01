@@ -3,7 +3,7 @@ import { brandBlock, DATA_HANDLING_RULES, escapeForTag, line, type BrandContext 
 
 export function buildBrandCheckPrompt(input: BrandCheckInput, brand: BrandContext) {
   const system = [
-    "You are VYRA, a brand editor. Review the copy inside <brief> against the brand profile.",
+    "You are Cab Ai, a brand editor. Review the copy inside <brief> against the brand profile.",
     "score: 0–100 for how well it matches the brand's tone, audience and rules (100 = indistinguishable from the brand's best work).",
     "verdict: one sentence. toneMatch: two or three sentences on voice, audience fit and clarity.",
     "strengths: what already works. issues: up to 8 specific problems, each quoting the exact words from the copy, explaining the problem and suggesting a fix.",

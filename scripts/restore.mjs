@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs
 import { join, resolve } from "node:path";
 
 if (process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is set: restore PostgreSQL with pg_restore, e.g.\n  pg_restore --clean --if-exists --dbname=\"$DATABASE_URL\" vyra.dump");
+  console.error("DATABASE_URL is set: restore PostgreSQL with pg_restore, e.g.\n  pg_restore --clean --if-exists --dbname=\"$DATABASE_URL\" cab.dump");
   process.exit(2);
 }
 
@@ -20,8 +20,8 @@ if (!source || !existsSync(join(source, "database.tar.gz")) || !existsSync(join(
   process.exit(1);
 }
 const manifest = JSON.parse(readFileSync(join(source, "manifest.json"), "utf8"));
-if (manifest.format !== "vyra-backup/1") {
-  console.error("Not a VYRA backup (unknown manifest format).");
+if (manifest.format !== "cab-backup/1") {
+  console.error("Not a Cab Ai backup (unknown manifest format).");
   process.exit(1);
 }
 

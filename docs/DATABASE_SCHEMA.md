@@ -75,6 +75,7 @@ Functions: `auth.uid()`, `auth.jwt()`, `auth.hit_rate_limit(key, limit, window_s
 | `polls`, `poll_votes` | Headline polls (2–8 options, ≤ 100 per user) and one vote per voter hash (changeable) | owner manages polls; no grants on votes — visitors vote through `poll_vote()` and read counts through `poll_public()` |
 | `brand_guides` | Shareable brand guide link (token, view count), one per brand | owner creates/revokes; visitors read through `brand_guide()` |
 | `campaigns.workflow_stage` | Board column: draft, review, approved, published | owner updates |
+| `media_files` | Uploaded images (`kind` avatars/logos, random `name`, WebP `bytes` ≤ 5 MB) when `UPLOAD_STORAGE=database` — hosts without a persistent disk | no grants: only the server, after authorising, reads/writes |
 | `share_links` | Presentation link for one of the owner's **campaigns**: random 32-hex `token`, `view_count` | read/delete own; insert own campaigns only (only `asset_id` is writable); visitors read through `shared_campaign(token)` |
 
 Functions: `is_active_author(uuid)`, `recent_like_counts(target, days)` (counts only — likes stay

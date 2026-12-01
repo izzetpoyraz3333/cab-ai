@@ -43,7 +43,7 @@ describe("INITIAL_ADMIN_EMAIL", () => {
 describe("single-process lock", () => {
   let dir: string;
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "vyra-lock-"));
+    dir = mkdtempSync(join(tmpdir(), "cab-lock-"));
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

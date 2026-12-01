@@ -24,6 +24,6 @@ export function slugify(value: string) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "vyra-export"
+      .slice(0, 60) || "cab-export"
   );
 }

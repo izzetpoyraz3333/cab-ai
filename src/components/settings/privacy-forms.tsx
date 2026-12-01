@@ -26,7 +26,7 @@ export function ExportDataButton() {
         return;
       }
       const blob = await res.blob();
-      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "vyra-ai-data.json";
+      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "cab-ai-data.json";
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;

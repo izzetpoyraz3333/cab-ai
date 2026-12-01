@@ -59,12 +59,12 @@ export async function GET() {
     };
   });
 
-  const body = JSON.stringify({ exportedAt: new Date().toISOString(), format: "vyra-ai-export/1", account, ...data }, null, 2);
+  const body = JSON.stringify({ exportedAt: new Date().toISOString(), format: "cab-ai-export/1", account, ...data }, null, 2);
   const date = new Date().toISOString().slice(0, 10);
   return new NextResponse(body, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="vyra-ai-data-${date}.json"`,
+      "Content-Disposition": `attachment; filename="cab-ai-data-${date}.json"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

@@ -90,7 +90,7 @@ export function PricingGrid() {
   );
 }
 
-/** Each comparison row lists [VYRA, chatbot, point tools]. */
+/** Each comparison row lists [Cab Ai, chatbot, point tools]. */
 const comparisonValues: (boolean | "partial")[][] = [
   [true, false, "partial"],
   [true, false, true],

@@ -7,7 +7,7 @@ describe("iCalendar export", () => {
       { id: "a1", scheduled_on: "2026-11-30", title: "Launch post, part 1; teaser", platform: "instagram", notes: "Line one\nLine two", status: "planned" },
       { id: "b2", scheduled_on: "2026-12-31", title: "Year end", platform: "linkedin", notes: null, status: "published" },
     ],
-    { calendarName: "VYRA", host: "vyra.example", now: new Date("2026-11-08T10:00:00Z") },
+    { calendarName: "Cab Ai", host: "cab.example", now: new Date("2026-11-08T10:00:00Z") },
   );
 
   it("writes all-day events with escaped text and CRLF line endings", () => {
@@ -16,7 +16,7 @@ describe("iCalendar export", () => {
     expect(ics).toContain("DTEND;VALUE=DATE:20270101"); // year rollover
     expect(ics).toContain("SUMMARY:[instagram] Launch post\\, part 1\\; teaser");
     expect(ics).toContain("DESCRIPTION:Line one\\nLine two");
-    expect(ics).toContain("UID:a1@vyra.example");
+    expect(ics).toContain("UID:a1@cab.example");
     expect(ics).toContain("STATUS:CONFIRMED");
     expect(ics).toContain("DTSTAMP:20261108T100000Z");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);

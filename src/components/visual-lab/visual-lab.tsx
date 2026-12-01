@@ -97,7 +97,7 @@ export function VisualLab({ brands, projects, cost, remaining, configured, initi
               </Field>
               <Field label={v.lighting} htmlFor="lighting" optional>
                 <Select id="lighting" {...register("lighting")}>
-                  <option value="">{v.letVyraDecide}</option>
+                  <option value="">{v.letCabDecide}</option>
                   {lightingOptions.map((x) => (
                     <option key={x} value={x}>
                       {o.lighting[x]}

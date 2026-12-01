@@ -15,7 +15,7 @@ const PAGES = [
   ["/dashboard/notifications", "Notifications"],
   ["/community", "Community"],
   ["/community/prompts", "Community prompts"],
-  ["/dashboard/assistant", "VYRA Assistant"],
+  ["/dashboard/assistant", "Cab Ai Assistant"],
   ["/dashboard/prompts", "Prompt Library"],
   ["/dashboard/brand", "Brands"],
   ["/dashboard/brand/new", "New brand profile"],

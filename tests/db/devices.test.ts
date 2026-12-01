@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* New-device sign-in alerts, on the real embedded driver with the mailer stubbed out. */
 
-const dir = mkdtempSync(join(tmpdir(), "vyra-devices-"));
+const dir = mkdtempSync(join(tmpdir(), "cab-devices-"));
 process.env.DATA_DIR = dir;
 delete process.env.DATABASE_URL;
 const sent = vi.hoisted(() => [] as { to: string; subject: string; text: string }[]);
@@ -60,7 +60,7 @@ describe("sign-in alerts", () => {
     expect(await noteSignIn(id, "31.200.5.6", SAFARI_IOS)).toEqual({ isNew: true, alerted: true });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("owner@example.com");
-    expect(sent[0].subject).toBe("VYRA AI hesabınıza yeni giriş");
+    expect(sent[0].subject).toBe("Cab Ai hesabınıza yeni giriş");
     expect(sent[0].text).toContain("Safari · iOS · 31.200.5.0/24");
     expect(sent[0].text).toContain("/dashboard/settings/security");
     // The full IP is never stored or emailed.

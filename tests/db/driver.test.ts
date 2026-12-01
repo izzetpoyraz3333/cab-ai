@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
  * The real app driver in embedded mode (PGlite in a temporary DATA_DIR), not the test harness:
  * a nested transaction must fail at once instead of deadlocking the single connection.
  */
-const dir = mkdtempSync(join(tmpdir(), "vyra-driver-"));
+const dir = mkdtempSync(join(tmpdir(), "cab-driver-"));
 process.env.DATA_DIR = dir;
 delete process.env.DATABASE_URL;
 const { asService, asAnon } = await import("@/lib/db");

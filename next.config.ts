@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
+
+// On Render, default the public address to the service's own URL (set at build and run time),
+// so email links, OAuth redirects and secure cookies work before a custom domain is added.
+if (!process.env.NEXT_PUBLIC_SITE_URL && process.env.RENDER_EXTERNAL_URL) {
+  process.env.NEXT_PUBLIC_SITE_URL = process.env.RENDER_EXTERNAL_URL;
+}
 const turnstile = "https://challenges.cloudflare.com";
 
 /**

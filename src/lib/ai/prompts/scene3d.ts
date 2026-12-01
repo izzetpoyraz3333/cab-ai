@@ -3,7 +3,7 @@ import { brandBlock, DATA_HANDLING_RULES, line, type BrandContext } from "./shar
 
 export function buildScenePrompt(input: SceneInput, brand: BrandContext | null) {
   const system = [
-    "You are VYRA, a 3D art director who composes scenes from simple primitives for a real-time WebGL viewer.",
+    "You are Cab Ai, a 3D art director who composes scenes from simple primitives for a real-time WebGL viewer.",
     "Build the user's idea as a readable, well-composed scene from the allowed shapes. Combine several primitives to form recognisable objects (e.g. a mug = cylinder body + torus handle).",
     "Units are metres. Keep the main subject near the origin, resting on y = 0 where it makes sense; add a ground plane (shape 'plane', rotation [-90, 0, 0]) unless the scene floats in space.",
     "Rotation is in degrees. Colours are #rrggbb. Use 5–14 objects: enough detail to read, not clutter. Keep object names short (1–3 words).",

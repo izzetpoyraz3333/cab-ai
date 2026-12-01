@@ -175,20 +175,20 @@ async function createEmbeddedDriver(dataDir: string): Promise<Driver> {
 }
 
 // One driver per process (survives dev hot reloads).
-const globalForDb = globalThis as unknown as { __vyraDb?: Promise<Driver> };
+const globalForDb = globalThis as unknown as { __cabDb?: Promise<Driver> };
 
 function driver(): Promise<Driver> {
-  globalForDb.__vyraDb ??= (async () => {
+  globalForDb.__cabDb ??= (async () => {
     const env = getServerEnv();
     const d = await (env.DATABASE_URL ? createPgDriver(env.DATABASE_URL) : createEmbeddedDriver(env.DATA_DIR));
     if (env.INITIAL_ADMIN_EMAIL) await bootstrapInitialAdmin(d, env.INITIAL_ADMIN_EMAIL);
     return d;
   })().catch((error) => {
     // Don't cache a failed connection: the next request retries.
-    globalForDb.__vyraDb = undefined;
+    globalForDb.__cabDb = undefined;
     throw error;
   });
-  return globalForDb.__vyraDb;
+  return globalForDb.__cabDb;
 }
 
 /**

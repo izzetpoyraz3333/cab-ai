@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { asService, one } from "@/lib/db";
 import { getServerEnv } from "@/lib/env/server";
 
 /*
@@ -12,8 +13,9 @@ import { getServerEnv } from "@/lib/env/server";
  * orientation is applied, the size is reduced and the output is always WebP. File names are
  * random and generated here — no user input ever reaches a path.
  *
- * Single-server storage, like the embedded database. For several app instances, put
- * DATA_DIR on a shared volume or swap this module for object storage.
+ * Two stores, chosen by UPLOAD_STORAGE (default: "database" when DATABASE_URL is set, else "disk"):
+ *   - disk     → DATA_DIR/uploads, for a single server with a persistent disk;
+ *   - database → public.media_files, for hosts whose disk is wiped on restart (Render free plan).
  */
 
 export type UploadKind = "avatars" | "logos";
@@ -35,6 +37,11 @@ const pathFor = (kind: UploadKind, name: string) => {
   if (!FILE_NAME.test(name)) throw new Error("invalid upload name");
   return join(root(), kind, name);
 };
+
+function storesInDatabase() {
+  const env = getServerEnv();
+  return (env.UPLOAD_STORAGE ?? (env.DATABASE_URL ? "database" : "disk")) === "database";
+}
 
 /** Decode, validate and re-encode an uploaded image as WebP. */
 export async function processImage(input: Buffer, kind: UploadKind): Promise<Buffer> {
@@ -64,6 +71,10 @@ export async function processImage(input: Buffer, kind: UploadKind): Promise<Buf
 
 export async function saveUpload(kind: UploadKind, data: Buffer): Promise<string> {
   const name = `${randomBytes(16).toString("hex")}.webp`;
+  if (storesInDatabase()) {
+    await asService((tx) => tx.query("insert into public.media_files (kind, name, bytes) values ($1, $2, $3)", [kind, name, data]));
+    return name;
+  }
   await mkdir(join(root(), kind), { recursive: true });
   await writeFile(pathFor(kind, name), data, { flag: "wx" });
   return name;
@@ -71,6 +82,10 @@ export async function saveUpload(kind: UploadKind, data: Buffer): Promise<string
 
 export async function readUpload(kind: UploadKind, name: string): Promise<Buffer | null> {
   if (!FILE_NAME.test(name)) return null;
+  if (storesInDatabase()) {
+    const row = await asService((tx) => one<{ bytes: Uint8Array }>(tx, "select bytes from public.media_files where kind = $1 and name = $2", [kind, name]));
+    return row ? Buffer.from(row.bytes) : null;
+  }
   try {
     return await readFile(pathFor(kind, name));
   } catch {
@@ -81,5 +96,11 @@ export async function readUpload(kind: UploadKind, name: string): Promise<Buffer
 /** Best-effort delete (a missing file is fine). */
 export async function deleteUpload(kind: UploadKind, name: string | null | undefined) {
   if (!name || !FILE_NAME.test(name)) return;
+  if (storesInDatabase()) {
+    await asService((tx) => tx.query("delete from public.media_files where kind = $1 and name = $2", [kind, name])).catch((error) =>
+      console.error("[uploads] delete failed", error),
+    );
+    return;
+  }
   await rm(pathFor(kind, name), { force: true }).catch((error) => console.error("[uploads] delete failed", error));
 }

@@ -34,7 +34,7 @@ export async function createOnlineBackup(): Promise<{ name: string; bytes: numbe
     ).rows[0],
     migrations: (await tx.query<{ name: string }>("select name from public.schema_migrations order by name")).rows.map((r) => r.name),
   }));
-  writeFileSync(join(target, "manifest.json"), JSON.stringify({ format: "vyra-backup/1", createdAt: new Date().toISOString(), via: "online", ...facts }, null, 2));
+  writeFileSync(join(target, "manifest.json"), JSON.stringify({ format: "cab-backup/1", createdAt: new Date().toISOString(), via: "online", ...facts }, null, 2));
 
   const all = readdirSync(join(dataDir, "backups")).filter((d) => STAMP.test(d)).sort();
   for (const old of all.slice(0, Math.max(0, all.length - env.BACKUP_KEEP))) rmSync(join(dataDir, "backups", old), { recursive: true, force: true });

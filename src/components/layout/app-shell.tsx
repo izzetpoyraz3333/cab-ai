@@ -16,8 +16,8 @@ import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { LanguageSwitcher } from "./language-switcher";
 
 // Sidebar collapse preference: a per-browser convenience kept in localStorage.
-const COLLAPSE_KEY = "vyra.sidebar.collapsed";
-const COLLAPSE_EVENT = "vyra:sidebar";
+const COLLAPSE_KEY = "cab.sidebar.collapsed";
+const COLLAPSE_EVENT = "cab:sidebar";
 
 function readCollapsed() {
   try {

@@ -18,7 +18,7 @@ export async function ProductPreview() {
           <span className="size-2.5 rounded-full bg-white/10" />
           <span className="size-2.5 rounded-full bg-white/10" />
           <span className="size-2.5 rounded-full bg-white/10" />
-          <span className="ml-3 rounded-md bg-surface px-3 py-1 font-mono text-[11px] text-subtle">app.vyra / campaign-studio</span>
+          <span className="ml-3 rounded-md bg-surface px-3 py-1 font-mono text-[11px] text-subtle">app.cab / campaign-studio</span>
         </div>
         <div className="grid grid-cols-[180px_1fr] max-md:grid-cols-1">
           <div className="space-y-1 border-r border-border bg-sidebar p-3 max-md:hidden">

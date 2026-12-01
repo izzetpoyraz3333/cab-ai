@@ -16,7 +16,7 @@ import type { ShareFeedback } from "@/lib/data/share";
  * needed; the name is remembered in this browser only (localStorage) for the next comment.
  */
 
-const NAME_KEY = "vyra-feedback-name";
+const NAME_KEY = "cab-feedback-name";
 const noop = () => () => {};
 const readName = () => {
   try {

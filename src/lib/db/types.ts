@@ -303,7 +303,7 @@ export type UsageLedgerRow = {
 };
 
 export type Database = {
-  vyra_app: {
+  cab_app: {
     Tables: {
       plans: Table<PlanRow, "id" | "name" | "monthly_credits" | "max_brands" | "max_projects">;
       ai_features: Table<AIFeatureRow, "id" | "name" | "credit_cost">;

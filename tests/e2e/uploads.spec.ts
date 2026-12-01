@@ -9,6 +9,9 @@ test.describe.configure({ mode: "serial" });
 const png = () => sharp({ create: { width: 900, height: 600, channels: 3, background: { r: 30, g: 160, b: 120 } } }).png().toBuffer();
 
 async function chooseFile(page: Page, name: string, mimeType: string, buffer: Buffer) {
+  // The upload starts from React's change handler: wait until the page is hydrated and idle,
+  // or (under load) the file is set before the handler exists and nothing is sent.
+  await page.waitForLoadState("networkidle");
   await page.locator('input[type="file"]').setInputFiles({ name, mimeType, buffer });
 }
 

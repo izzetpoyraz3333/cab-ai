@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { title: siteConfig.name, description: t.meta.description, type: "website", locale: intlLocale[locale].replace("-", "_") },
     alternates: { languages: { en: "/en", tr: "/tr" } },
     icons: { apple: "/icons/apple-touch-icon.png" },
-    appleWebApp: { capable: true, title: "VYRA", statusBarStyle: "black-translucent" },
+    appleWebApp: { capable: true, title: "Cab Ai", statusBarStyle: "black-translucent" },
   };
 }
 

@@ -2,12 +2,12 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/i18n";
 
-/** Web app manifest: VYRA can be installed to the home screen / dock and opens like an app. */
+/** Web app manifest: Cab Ai can be installed to the home screen / dock and opens like an app. */
 export default function manifest(): MetadataRoute.Manifest {
   const t = getDictionary("en");
   return {
     name: siteConfig.name,
-    short_name: "VYRA",
+    short_name: "Cab Ai",
     description: t.meta.description,
     id: "/",
     start_url: "/dashboard",

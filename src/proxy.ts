@@ -4,7 +4,7 @@ import { isLocale, LOCALE_COOKIE, matchAcceptLanguage, type Locale } from "@/i18
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 // Kept in sync with src/lib/auth/sessions.ts (the proxy can't import server-only modules).
-const SESSION_COOKIES = ["__Host-vyra_session", "vyra_session"];
+const SESSION_COOKIES = ["__Host-cab_session", "cab_session"];
 
 /**
  * 1. HTTPS: redirect plain HTTP in deployed production.

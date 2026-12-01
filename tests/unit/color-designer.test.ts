@@ -53,6 +53,6 @@ describe("post designer layout", () => {
     expect(readableOn("#ffffff")).toBe("#0b0b14");
     expect(readableOn("#111827")).toBe("#ffffff");
     expect(exportName("Günün ilk zaferi: bir kutuda!", "story")).toBe("gunun-ilk-zaferi-bir-kutuda-story.png");
-    expect(exportName("???", "square")).toBe("vyra-post-square.png");
+    expect(exportName("???", "square")).toBe("cab-post-square.png");
   });
 });

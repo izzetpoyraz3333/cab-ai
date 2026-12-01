@@ -14,7 +14,7 @@ import type { GoogleProfile } from "./accounts";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-export const OAUTH_COOKIE = "vyra_oauth";
+export const OAUTH_COOKIE = "cab_oauth";
 const OAUTH_TTL_SECONDS = 600;
 
 export const googleRedirectUri = () => new URL("/api/auth/google/callback", publicEnv.siteUrl).toString();

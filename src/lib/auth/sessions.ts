@@ -20,9 +20,9 @@ export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const SESSION_IDLE_SECONDS = 7 * 24 * 60 * 60;
 
 const secureCookies = publicEnv.siteUrl.startsWith("https://");
-export const SESSION_COOKIE = secureCookies ? "__Host-vyra_session" : "vyra_session";
+export const SESSION_COOKIE = secureCookies ? "__Host-cab_session" : "cab_session";
 /** Both names, for the proxy's optimistic cookie check. */
-export const SESSION_COOKIE_NAMES = ["__Host-vyra_session", "vyra_session"] as const;
+export const SESSION_COOKIE_NAMES = ["__Host-cab_session", "cab_session"] as const;
 
 export async function readSessionToken(): Promise<string | null> {
   const value = (await cookies()).get(SESSION_COOKIE)?.value;

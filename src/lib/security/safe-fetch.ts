@@ -131,7 +131,7 @@ function requestOnce(url: URL, signal: AbortSignal, maxBytes: number): Promise<{
         lookup: guardedLookup as unknown as typeof lookup,
         signal,
         headers: {
-          "user-agent": "VYRA-BrandImport/1.0",
+          "user-agent": "CabAi-BrandImport/1.0",
           accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
           "accept-encoding": "identity",
           "accept-language": "en,tr;q=0.8",

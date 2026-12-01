@@ -44,7 +44,7 @@ export async function AuthorChip({ author, className }: { author: Author | null;
   const name = authorName(author, t.community.curated);
   const body = (
     <>
-      <Avatar name={author ? name : "VYRA"} src={author?.avatar_url} className="size-6 text-[10px]" />
+      <Avatar name={author ? name : "Cab Ai"} src={author?.avatar_url} className="size-6 text-[10px]" />
       <span className="truncate">{name}</span>
     </>
   );

@@ -67,7 +67,7 @@ export function PollBars({ poll, mine }: { poll: PublicPoll; mine?: number | nul
   );
 }
 
-const voteKey = (token: string) => `vyra-poll-${token}`;
+const voteKey = (token: string) => `cab-poll-${token}`;
 const noop = () => () => {};
 
 /** The public voting widget: pick an option, then watch the live results. */

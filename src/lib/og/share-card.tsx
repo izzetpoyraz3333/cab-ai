@@ -23,7 +23,7 @@ export function shareCard({ label, title, subtitle, author, stat }: { label: str
           <div style={{ width: 52, height: 52, borderRadius: 14, background: "#8b5cf6", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, color: "#fff" }}>
             V
           </div>
-          <span>VYRA AI</span>
+          <span>Cab Ai</span>
           <span style={{ marginLeft: "auto", fontSize: 24, color: "#c4b5fd", border: "2px solid #4c3a7a", borderRadius: 999, padding: "6px 20px" }}>{clip(label, 40)}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

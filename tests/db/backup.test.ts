@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 /* The backup and restore scripts, end to end on a throwaway data directory. */
 
-const dir = mkdtempSync(join(tmpdir(), "vyra-backup-"));
+const dir = mkdtempSync(join(tmpdir(), "cab-backup-"));
 const env = { ...process.env, DATA_DIR: dir, DATABASE_URL: "" };
 const run = (script: string, ...args: string[]) => execFileSync(process.execPath, [join("scripts", script), ...args], { env, encoding: "utf8" });
 const sql = async (query: string) => {
@@ -48,7 +48,7 @@ describe("db:backup / db:restore", () => {
     expect(readdirSync(dir).some((d) => d.startsWith("pre-restore-"))).toBe(true);
   }, 120_000);
 
-  it("refuses folders that aren't VYRA backups", () => {
+  it("refuses folders that aren't Cab Ai backups", () => {
     expect(() => run("restore.mjs", dir)).toThrow();
     expect(existsSync(join(dir, "pglite"))).toBe(true);
   });

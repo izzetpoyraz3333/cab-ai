@@ -1,5 +1,5 @@
 /*
- * VYRA service worker: makes the app open offline.
+ * Cab Ai service worker: makes the app open offline.
  *
  * - Static build assets and icons: cache-first (they are content-hashed or immutable).
  * - Page navigations: network-first. Copies of public pages and of the user's library pages are
@@ -10,9 +10,9 @@
  */
 
 const VERSION = "v1";
-const STATIC_CACHE = `vyra-static-${VERSION}`;
-const PUBLIC_CACHE = `vyra-public-${VERSION}`;
-const PRIVATE_CACHE = `vyra-private-${VERSION}`;
+const STATIC_CACHE = `cab-static-${VERSION}`;
+const PUBLIC_CACHE = `cab-public-${VERSION}`;
+const PRIVATE_CACHE = `cab-private-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const PRIVATE_PAGES = /^\/(?:(?:en|tr)\/)?dashboard\/library(?:\/[0-9a-f-]{36})?\/?$/;
 const PUBLIC_PAGES = /^\/(?:(?:en|tr)\/?)?(?:$|features$|pricing$|about$|built$|community(?:\/prompts)?$)/;
@@ -30,7 +30,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("vyra-") && !k.endsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("cab-") && !k.endsWith(VERSION)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

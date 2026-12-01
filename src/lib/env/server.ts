@@ -24,6 +24,9 @@ const serverSchema = z.object({
   RESTORE_BACKUP: z.string().regex(/^[\w.-]{1,80}$/, "must be a backup folder name").optional(),
   // Backups kept by POST /api/cron/backup (older ones are deleted).
   BACKUP_KEEP: z.coerce.number().int().min(1).max(60).default(7),
+  // Where uploaded images live: "disk" (DATA_DIR/uploads) or "database" (public.media_files).
+  // Default: database when DATABASE_URL is set (hosts whose disk is wiped), otherwise disk.
+  UPLOAD_STORAGE: z.enum(["disk", "database"]).optional(),
   // --- auth & crypto
   APP_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
   GOOGLE_CLIENT_ID: z.string().min(10).optional(),
@@ -33,7 +36,7 @@ const serverSchema = z.object({
   CRON_SECRET: z.string().min(24, "must be at least 24 characters").optional(),
   // --- email
   SMTP_URL: z.string().regex(/^smtps?:\/\//, "must be an smtp:// or smtps:// URL").optional(),
-  MAIL_FROM: z.string().min(3).default("VYRA AI <no-reply@localhost>"),
+  MAIL_FROM: z.string().min(3).default("Cab Ai <no-reply@localhost>"),
   // Development/test only: without SMTP, also write each email as JSON into this folder
   // (the E2E suite reads sign-in codes from it). Ignored whenever SMTP_URL is set.
   MAIL_OUTBOX_DIR: z.string().min(1).optional(),

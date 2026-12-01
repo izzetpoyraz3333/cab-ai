@@ -52,7 +52,7 @@ test("Google sign-in: correct OAuth request when configured, safe failure when n
     expect(url.searchParams.get("redirect_uri")).toMatch(/\/api\/auth\/google\/callback$/);
     // The state + PKCE verifier live in a short-lived, httpOnly cookie scoped to the callback.
     const cookie = res.headers()["set-cookie"] ?? "";
-    expect(cookie).toMatch(/vyra_oauth=/);
+    expect(cookie).toMatch(/cab_oauth=/);
     expect(cookie.toLowerCase()).toContain("httponly");
     expect(cookie).toContain("Path=/api/auth/google");
   } else {
@@ -82,7 +82,7 @@ test("cross-origin API writes are refused", async ({ request }) => {
 
 test("session cookies are never readable from scripts", async ({ page }) => {
   await page.goto("/login");
-  expect(await page.evaluate(() => document.cookie)).not.toMatch(/vyra_session/);
+  expect(await page.evaluate(() => document.cookie)).not.toMatch(/cab_session/);
 });
 
 test("invalid email-verification and reset links are handled", async ({ page }) => {

@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 /** Türkçe sözlük. Yapısı `en.ts` ile birebir aynı olmak zorundadır (tip ile denetlenir). */
 export const tr: Dictionary = {
   meta: {
-    title: "VYRA AI — Yaratıcı zekâ çalışma alanı",
+    title: "Cab Ai — Yaratıcı zekâ çalışma alanı",
     description:
-      "VYRA AI, pazarlamacılar ve tasarımcılar için bir yaratıcı çalışma alanıdır: markanızı bir kez tanımlayın, markanıza uygun kampanyalar ve görsel prompt'ları üretin, tüm sonuçları tek yerde düzenli tutun.",
+      "Cab Ai, pazarlamacılar ve tasarımcılar için bir yaratıcı çalışma alanıdır: markanızı bir kez tanımlayın, markanıza uygun kampanyalar ve görsel prompt'ları üretin, tüm sonuçları tek yerde düzenli tutun.",
   },
 
   common: {
@@ -95,7 +95,7 @@ export const tr: Dictionary = {
     navigation: "Gezinme",
     applicationSections: "Uygulama bölümleri",
     application: "Uygulama",
-    home: "VYRA AI ana sayfa",
+    home: "Cab Ai ana sayfa",
     adminBadge: "Yönetici",
   },
 
@@ -170,15 +170,15 @@ export const tr: Dictionary = {
       privacy: "Gizlilik",
       terms: "Kullanım şartları",
       tagline: "Fikirleriniz. Yapay zekâ ile güçlenir.",
-      copyright: "© 2026 VYRA AI. Bir portfolyo projesidir — herhangi bir AI sağlayıcısıyla bağlantılı değildir.",
+      copyright: "© 2026 Cab Ai. Bir portfolyo projesidir — herhangi bir AI sağlayıcısıyla bağlantılı değildir.",
     },
     hero: {
       badge: "Yeni",
-      badgeShort: "VYRA stüdyosuyla tanışın",
+      badgeShort: "Cab Ai stüdyosuyla tanışın",
       badgeLong: "Kampanya Stüdyosu, Görsel Laboratuvar ve Marka Zekâsı",
       titleLine1: "Fikirleriniz.",
       titleLine2: "Yapay zekâ ile güçlenir.",
-      body: "VYRA kısa bir brief'i markanıza uygun kampanyalara, metin varyasyonlarına ve sanat yönetimi yapılmış görsel prompt'lara dönüştürür — tüm sonuçları düzenli tutar, böylece onları geliştirip yeniden kullanabilirsiniz.",
+      body: "Cab Ai kısa bir brief'i markanıza uygun kampanyalara, metin varyasyonlarına ve sanat yönetimi yapılmış görsel prompt'lara dönüştürür — tüm sonuçları düzenli tutar, böylece onları geliştirip yeniden kullanabilirsiniz.",
       primary: "Üretmeye başla",
       secondary: "Canlı dene",
       fineprint: "Ücretsiz plan · Kredi kartı gerekmez",
@@ -187,7 +187,7 @@ export const tr: Dictionary = {
     threeD: {
       eyebrow: "3D Lab",
       title: "Bir cümleden 3D sahneye",
-      body: "Bir sahne tarif et; VYRA onu temel şekiller, ışıklar ve malzemelerle kursun — tarayıcında canlı çizilsin. Bu sahne etkileşimli: döndürmek için sürükle, yakınlaşmak için kaydır.",
+      body: "Bir sahne tarif et; Cab Ai onu temel şekiller, ışıklar ve malzemelerle kursun — tarayıcında canlı çizilsin. Bu sahne etkileşimli: döndürmek için sürükle, yakınlaşmak için kaydır.",
       points: ["Blender, Figma ya da web için .glb olarak dışa aktar", "Telefonunda AR ile gör", "Metinden 3D araçları için hazır mesh prompt'u"],
       cta: "3D Lab'i aç",
       sceneTitle: "Lansman podyumu",
@@ -227,7 +227,7 @@ export const tr: Dictionary = {
       campaign: {
         name: "AI Kampanya Stüdyosu",
         headline: "Tek satırlık bir brief'ten eksiksiz bir kampanyaya.",
-        body: "Hedefi, kitleyi ve platformu anlatın. VYRA size başlıklar, ana metin varyasyonları, harekete geçirici mesajlar ve platforma özel uyarlamalar içeren bir kampanya konsepti verir — uzun bir sohbet metni değil, düzenleyebileceğiniz yapılandırılmış içerik.",
+        body: "Hedefi, kitleyi ve platformu anlatın. Cab Ai size başlıklar, ana metin varyasyonları, harekete geçirici mesajlar ve platforma özel uyarlamalar içeren bir kampanya konsepti verir — uzun bir sohbet metni değil, düzenleyebileceğiniz yapılandırılmış içerik.",
         points: ["Yedi kampanya hedefi", "Dokuz kanal için platforma uygun metin", "Düzenleyin, yeniden üretin, tüm sürümleri saklayın"],
         steps: ["Bir hedef ve platform seçin", "Ürünü, kitleyi ve ana mesajı anlatın", "Marka profili, ton ve dil seçin", "Sonucu düzenleyin, projeye kaydedin, dışa aktarın"],
       },
@@ -240,7 +240,7 @@ export const tr: Dictionary = {
       },
       brand: {
         name: "Marka Zekâsı",
-        headline: "Markanızı VYRA'ya bir kez öğretin.",
+        headline: "Markanızı Cab Ai'a bir kez öğretin.",
         body: "Ses tonunu, hedef kitleyi, renkleri, kullanılacak ve yasaklı ifadeleri kaydedin. Her üretim bu profili kullanabilir; sonuçlar ilk taslaktan itibaren size ait gibi konuşur.",
         points: ["Birden fazla marka profili", "Yasaklı ifade koruması", "Renk paleti ve tipografi notları", "Tüm araçlarda yeniden kullanılabilir"],
         steps: ["Markaya bir ad verin ve işi anlatın", "Ses tonu, kişilik ve kitleyi ekleyin", "Kullanılacak ve kaçınılacak ifadeleri yazın", "Herhangi bir araçta seçin"],
@@ -260,11 +260,11 @@ export const tr: Dictionary = {
         steps: ["Üretin — otomatik kaydedilir", "En iyi sürümleri yıldızlayın", "Bir projeye taşıyın", "Sonra arayıp yeniden kullanın"],
       },
       assistant: {
-        name: "VYRA Asistanı",
+        name: "Cab Ai Asistanı",
         headline: "Nereden başlayacağınızdan emin değil misiniz? Sorun.",
         body: "Asistan doğru aracı önerir, kampanya brief'i taslağı hazırlar ve kayıtlı çalışmalarınızı özetler. Yalnızca sizin içeriğinizi okuyabilir ve siz istemeden hiçbir işlem yapmaz.",
         points: ["Araç önerileri", "Tek tıkla kampanya brief taslağı", "Tasarım gereği salt okunur"],
-        steps: ["Sorunuzu sade bir dille sorun", "VYRA doğru aracı seçer", "Yanıt ve sonraki adımları alın", "Hazırlanan brief'i Kampanya Stüdyosunda açın"],
+        steps: ["Sorunuzu sade bir dille sorun", "Cab Ai doğru aracı seçer", "Yanıt ve sonraki adımları alın", "Hazırlanan brief'i Kampanya Stüdyosunda açın"],
       },
     },
     brandDemo: {
@@ -303,12 +303,12 @@ export const tr: Dictionary = {
       ],
     },
     comparison: {
-      eyebrow: "Neden VYRA",
+      eyebrow: "Neden Cab Ai",
       title: "Beş sekme yerine tek bir çalışma alanı.",
-      body: "Genel bir sohbet botu, konuşmalar arasında markanızı unutur. Tekil araçlar birbiriyle konuşmaz. VYRA bağlamı ve sonuçları bir arada tutar.",
-      caption: "VYRA AI'nin diğer yaklaşımlarla karşılaştırması",
+      body: "Genel bir sohbet botu, konuşmalar arasında markanızı unutur. Tekil araçlar birbiriyle konuşmaz. Cab Ai bağlamı ve sonuçları bir arada tutar.",
+      caption: "Cab Ai'ın diğer yaklaşımlarla karşılaştırması",
       capability: "Yetenek",
-      columns: ["VYRA AI", "Genel sohbet botu", "Ayrı tekil araçlar"],
+      columns: ["Cab Ai", "Genel sohbet botu", "Ayrı tekil araçlar"],
       rows: [
         "Marka sesinizi hatırlar",
         "Yapılandırılmış, düzenlenebilir kampanya çıktısı",
@@ -335,7 +335,7 @@ export const tr: Dictionary = {
     },
     faqSection: { eyebrow: "SSS", title: "Sorular ve yanıtlar." },
     faqs: [
-      { q: "VYRA hangi AI modelini kullanıyor?", a: "Metin üretimi bir sağlayıcı katmanı üzerinden Google Gemini ile çalışır; böylece ileride başka sağlayıcılar da eklenebilir. Her sonuç için kullanılan model geçmişinizde görünür." },
+      { q: "Cab Ai hangi AI modelini kullanıyor?", a: "Metin üretimi bir sağlayıcı katmanı üzerinden Google Gemini ile çalışır; böylece ileride başka sağlayıcılar da eklenebilir. Her sonuç için kullanılan model geçmişinizde görünür." },
       { q: "Görsel Laboratuvar görsel üretiyor mu?", a: "Şu anda Görsel Laboratuvar, herhangi bir görsel üreticide kullanabileceğiniz optimize edilmiş prompt'lar oluşturur. Bir görsel sağlayıcısı bağlandığında doğrudan görsel üretimi eklenecek ve uygulama bunu açıkça belirtecek." },
       { q: "Kredi nedir?", a: "Her AI üretimi, üretmeden önce gösterilen küçük bir miktar kredi harcar. Krediler yalnızca üretim başarılı olduğunda düşülür ve bakiyeniz her takvim ayının başında yenilenir." },
       { q: "İçeriğim gizli mi?", a: "Evet. Marka profilleri, projeler ve üretilen içerik yalnızca sizin hesabınıza görünür; bu yalnızca arayüzle değil, veritabanındaki satır düzeyi güvenlikle sağlanır." },
@@ -385,13 +385,13 @@ export const tr: Dictionary = {
     },
     about: {
       metaTitle: "Hakkında",
-      metaDescription: "VYRA AI neden var ve arkasındaki ilkeler.",
+      metaDescription: "Cab Ai neden var ve arkasındaki ilkeler.",
       eyebrow: "Hakkında",
       title: "Yaratıcı araçlar yapılan işi hatırlamalı.",
-      body: "VYRA AI basit bir hayal kırıklığından doğdu: her AI aracı, sekmeyi kapattığınız anda markanızı unutuyor.",
+      body: "Cab Ai basit bir hayal kırıklığından doğdu: her AI aracı, sekmeyi kapattığınız anda markanızı unutuyor.",
       paragraphs: [
         "Tasarımcılar, pazarlamacılar ve küçük işletme sahipleri bugün metin için bir sohbet botu, görsel prompt'ları için başka bir araç, marka kılavuzu için bir belge ve ekran görüntüleriyle dolu bir klasör arasında gidip geliyor. Her geçişte bağlam kayboluyor.",
-        "VYRA bu adımları tek bir çalışma alanında toplar. Markanızı bir kez anlatırsınız; Kampanya Stüdyosu, Görsel Laboratuvar ve Asistan bu bağlamı kullanır; ürettiğiniz her şey arayabileceğiniz, düzenleyebileceğiniz ve yeniden kullanabileceğiniz bir kütüphaneye düşer.",
+        "Cab Ai bu adımları tek bir çalışma alanında toplar. Markanızı bir kez anlatırsınız; Kampanya Stüdyosu, Görsel Laboratuvar ve Asistan bu bağlamı kullanır; ürettiğiniz her şey arayabileceğiniz, düzenleyebileceğiniz ve yeniden kullanabileceğiniz bir kütüphaneye düşer.",
       ],
       principlesTitle: "İlkeler",
       principles: [
@@ -402,7 +402,7 @@ export const tr: Dictionary = {
         ["İlk günden iki dil.", "Arayüzün tamamı Türkçe ve İngilizce kullanılabilir."],
       ],
       statusTitle: "Durum",
-      status: "VYRA AI aktif olarak geliştirilen bağımsız bir projedir. Sorunuz veya geri bildiriminiz mi var?",
+      status: "Cab Ai aktif olarak geliştirilen bağımsız bir projedir. Sorunuz veya geri bildiriminiz mi var?",
       contactLink: "Bize ulaşın",
     },
     contact: {
@@ -432,7 +432,7 @@ export const tr: Dictionary = {
         { h: "Topladığımız bilgiler", list: ["Hesap verileri: e-posta adresiniz ve isteğe bağlı olarak görünen adınız ile dil tercihiniz.", "Oluşturduğunuz içerik: marka profilleri, projeler, kampanya brief'leri ve üretilen sonuçlar.", "Kullanım kayıtları: hangi AI özelliğinin ne zaman kullanıldığı, harcanan krediler ve başarılı olup olmadığı."] },
         { h: "Nasıl kullanıyoruz", p: "Hizmeti sunmak, plan limitlerini uygulamak ve platformu güvende tutmak için. Kişisel verileri satmayız. Ödeme kartı bilgisi saklamayız." },
         { h: "AI ile işleme", p: "İçerik ürettiğinizde, ilgili brief ve marka bağlamı sonucu üretmesi için AI sağlayıcımıza (şu anda Google Gemini) gönderilir. Üretim kayıtları özellik, model ve sonuç gibi meta verileri saklar — prompt'unuzun tamamını değil." },
-        { h: "Saklama ve güvenlik", p: "Veriler VYRA AI tarafından işletilen bir PostgreSQL veritabanında saklanır. Satır düzeyi güvenlik, içeriğinizi yalnızca hesabınızın okuyabilmesini sağlar. Şifreler yalnızca tuzlanmış scrypt özetleri olarak saklanır, asla okunabilir biçimde tutulmaz." },
+        { h: "Saklama ve güvenlik", p: "Veriler Cab Ai tarafından işletilen bir PostgreSQL veritabanında saklanır. Satır düzeyi güvenlik, içeriğinizi yalnızca hesabınızın okuyabilmesini sağlar. Şifreler yalnızca tuzlanmış scrypt özetleri olarak saklanır, asla okunabilir biçimde tutulmaz." },
         { h: "Çerezler", p: "Yalnızca zorunlu çerezler kullanırız: biri oturumunuzu açık tutmak, diğeri arayüz dilinizi hatırlamak için." },
         { h: "Topluluk", p: "Toplulukta prompt veya iş paylaşırsanız, bunlar kullanıcı adınız, görünen adınız, biyografiniz, beğeni ve yorumlarla birlikte herkese açık olur. E-posta adresiniz asla gösterilmez. Paylaştığınız her şeyi istediğiniz zaman kaldırabilirsiniz." },
         { h: "Saklama süresi", p: "Verilerinizi hesabınız var olduğu sürece saklarız. Hesabınızı sildiğinizde verileriniz hemen silinir; güvenlik kayıtları (giriş deneme sınırları) bir saat içinde sona erer, yönetici denetim kayıtlarında yalnızca anonim bir referans kalır." },
@@ -443,7 +443,7 @@ export const tr: Dictionary = {
     terms: {
       title: "Kullanım şartları",
       sections: [
-        { h: "Hizmet", p: "VYRA AI, pazarlama içeriği taslakları hazırlamak için AI destekli araçlar sunar. Çıktılar üçüncü taraf AI modelleri tarafından üretilir; hatalı, eksik veya başkaları için üretilen içeriğe benzer olabilir. Yayınlamadan önce her şeyi gözden geçirin." },
+        { h: "Hizmet", p: "Cab Ai, pazarlama içeriği taslakları hazırlamak için AI destekli araçlar sunar. Çıktılar üçüncü taraf AI modelleri tarafından üretilir; hatalı, eksik veya başkaları için üretilen içeriğe benzer olabilir. Yayınlamadan önce her şeyi gözden geçirin." },
         { h: "Hesabınız", p: "Hesabınız altındaki etkinliklerden ve kimlik bilgilerinizi güvende tutmaktan siz sorumlusunuz. Hizmeti kötüye kullanan, kullanım limitlerini aşmaya veya başka kullanıcıların verilerine erişmeye çalışan hesapları askıya alabiliriz." },
         { h: "Kabul edilebilir kullanım", list: ["Yasa dışı, yanıltıcı, nefret içeren veya hak ihlali yapan içerik üretmeyin.", "Platformun limitlerini tersine mühendislikle çözmeye, aşırı yüklemeye veya atlatmaya çalışmayın.", "Hizmeti gerçek kişi veya kuruluşları taklit etmek için kullanmayın."] },
         { h: "İçeriğiniz", p: "Yazdığınız brief'lerin hakları sizde kalır. AI sağlayıcısının şartlarına tabi olarak, üretilen çıktıları kendi projelerinizde kullanabilirsiniz." },
@@ -487,7 +487,7 @@ export const tr: Dictionary = {
     useAuthenticator: "Doğrulama uygulamasını kullan",
     loginMeta: "Giriş yap",
     loginTitle: "Tekrar hoş geldiniz",
-    loginPrompt: "VYRA'da yeni misiniz?",
+    loginPrompt: "Cab Ai'da yeni misiniz?",
     loginPromptLink: "Hesap oluşturun",
     registerMeta: "Hesabınızı oluşturun",
     registerTitle: "Çalışma alanınızı oluşturun",
@@ -525,7 +525,7 @@ export const tr: Dictionary = {
     notConfiguredTitle: "Kimlik doğrulama yapılandırılmamış",
     notConfiguredBody: "{file} dosyasında {url} ve {key} değerlerini tanımlayıp geliştirme sunucusunu yeniden başlatın.",
     asideQuote: "Markanızı bir kez tanımlayın. Her kampanya, açıklama ve görsel prompt'u ondan başlasın.",
-    asideFooter: "VYRA akışı · Brief → Üret → Geliştir → Yeniden kullan",
+    asideFooter: "Cab Ai akışı · Brief → Üret → Geliştir → Yeniden kullan",
   },
 
   mfa: {
@@ -615,7 +615,7 @@ export const tr: Dictionary = {
     metaTitle: "Kampanya Stüdyosu",
     eyebrow: "Üret",
     title: "Kampanya Stüdyosu",
-    description: "Hedefi ve kitleyi anlatın. VYRA düzenleyebileceğiniz, kaydedip yeniden kullanabileceğiniz eksiksiz bir kampanya taslağı hazırlasın.",
+    description: "Hedefi ve kitleyi anlatın. Cab Ai düzenleyebileceğiniz, kaydedip yeniden kullanabileceğiniz eksiksiz bir kampanya taslağı hazırlasın.",
     name: "Kampanya adı",
     namePlaceholder: "Bahar e-bisiklet lansmanı",
     objective: "Hedef",
@@ -701,7 +701,7 @@ export const tr: Dictionary = {
     style: "Stil",
     ratio: "En-boy oranı",
     lighting: "Işık",
-    letVyraDecide: "VYRA karar versin",
+    letCabDecide: "Cab Ai karar versin",
     platform: "Platform",
     any: "Herhangi",
     composition: "Kompozisyon",
@@ -716,7 +716,7 @@ export const tr: Dictionary = {
     build: "Görsel prompt'u oluştur",
     composing: "Prompt'unuz hazırlanıyor",
     placeholderTitle: "Üretmeden önce yönetin",
-    placeholderBody: "VYRA fikrinizi ayrıntılı, yapılandırılmış bir prompt'a dönüştürür — ayrıca kısa bir sürüm, negatif prompt ve alternatif yönler — herhangi bir görsel üreticide kullanmanız için.",
+    placeholderBody: "Cab Ai fikrinizi ayrıntılı, yapılandırılmış bir prompt'a dönüştürür — ayrıca kısa bir sürüm, negatif prompt ve alternatif yönler — herhangi bir görsel üreticide kullanmanız için.",
     historyTitle: "Prompt geçmişi",
     result: {
       prompt: "Görsel prompt'u",
@@ -727,13 +727,13 @@ export const tr: Dictionary = {
       tips: "İpuçları",
       copyLabel: "{label} kopyala",
       copyVariation: "{n}. varyasyonu kopyala",
-      notImage: "Bu bir görsel değil, bir prompt. Tercih ettiğiniz görsel üreticiye yapıştırın. VYRA'da doğrudan görsel üretimi henüz bağlı değil.",
+      notImage: "Bu bir görsel değil, bir prompt. Tercih ettiğiniz görsel üreticiye yapıştırın. Cab Ai'da doğrudan görsel üretimi henüz bağlı değil.",
     },
   },
 
   assistant: {
     metaTitle: "Asistan",
-    title: "VYRA Asistanı",
+    title: "Cab Ai Asistanı",
     description: "Doğru araca yönlendirilin, bir kampanya brief'i taslağı alın veya kendi kayıtlı çalışmalarınızı bulup özetletin.",
     ask: "Asistana sorun",
     placeholder: "Hangi aracı kullanacağınızı sorun, bir kampanya brief'i hazırlatın veya kaydettiğiniz bir şeyi bulun…",
@@ -860,7 +860,7 @@ export const tr: Dictionary = {
     metaTitle: "Markalar",
     eyebrow: "Marka Zekâsı",
     title: "Markalar",
-    description: "Her markanın sesini VYRA'ya bir kez öğretin. Herhangi bir araçta markayı seçin, sonuçlar onun kurallarını izlesin.",
+    description: "Her markanın sesini Cab Ai'a bir kez öğretin. Herhangi bir araçta markayı seçin, sonuçlar onun kurallarını izlesin.",
     newBrand: "Yeni marka",
     emptyTitle: "Henüz marka profili yok",
     emptyBody: "Ses tonunuzu, kitlenizi, renklerinizi ve kaçınılacak ifadeleri ekleyin. Yaklaşık üç dakika sürer.",
@@ -889,7 +889,7 @@ export const tr: Dictionary = {
       description: "İşletme ne yapıyor",
       products: "Ürünler ve hizmetler",
       website: "Web sitesi",
-      websiteHint: "Yalnızca referans için saklanır — VYRA siteyi ziyaret etmez veya taramaz.",
+      websiteHint: "Yalnızca referans için saklanır — Cab Ai siteyi ziyaret etmez veya taramaz.",
       voice: "Ses tonu ve kitle",
       audience: "Hedef kitle",
       tone: "Ses tonu",
@@ -899,7 +899,7 @@ export const tr: Dictionary = {
       preferred: "Kullanılacak ifadeler",
       listHint: "Her satıra bir tane veya virgülle ayırın.",
       forbidden: "Asla kullanılmayacak ifadeler",
-      forbiddenHint: "VYRA, AI'ye bunlardan kaçınmasını söyler.",
+      forbiddenHint: "Cab Ai, AI'ye bunlardan kaçınmasını söyler.",
       visual: "Görsel kimlik",
       colors: "Marka renkleri",
       colorsHint: "Hex değerleri, örn. #8B5CF6, #0EA5E9",
@@ -1298,14 +1298,14 @@ export const tr: Dictionary = {
   community: {
     remixOf: "Şunun remiksi:",
     metaTitle: "Topluluk",
-    metaDescription: "VYRA üreticilerinin paylaştığı en çok beğenilen prompt'ları, kampanyaları, görsel prompt'ları ve 3D sahneleri keşfedin.",
+    metaDescription: "Cab Ai üreticilerinin paylaştığı en çok beğenilen prompt'ları, kampanyaları, görsel prompt'ları ve 3D sahneleri keşfedin.",
     eyebrow: "Topluluk",
     title: "Topluluk",
-    description: "VYRA üreticilerinin paylaştığı prompt'ları ve işleri keşfedin. Beğenin, yorum yapın, takip edin ve yeniden kullanın.",
+    description: "Cab Ai üreticilerinin paylaştığı prompt'ları ve işleri keşfedin. Beğenin, yorum yapın, takip edin ve yeniden kullanın.",
     showcase: "Vitrin",
     prompts: "Prompt'lar",
     promptsTitle: "Topluluk prompt'ları",
-    promptsDescription: "VYRA üreticilerinden ve küratörlerimizden en çok beğenilen ve trend olan prompt'lar. Dilediğinizi kendi kütüphanenize kaydedin.",
+    promptsDescription: "Cab Ai üreticilerinden ve küratörlerimizden en çok beğenilen ve trend olan prompt'lar. Dilediğinizi kendi kütüphanenize kaydedin.",
     sorts: { trending: "Trend", new: "En yeni", following: "Takip ettiklerim", top: "En çok beğenilen" },
     kinds: { all: "Tüm işler", campaign: "Kampanyalar", visual_prompt: "Görsel prompt'ları", scene_3d: "3D sahneler" },
     sort: "Sırala",
@@ -1340,7 +1340,7 @@ export const tr: Dictionary = {
     forkCount: "{n} kayıt",
     openMyPrompts: "Prompt'larımı aç",
     by: "{name} tarafından",
-    curated: "VYRA küratörlüğünde",
+    curated: "Cab Ai küratörlüğünde",
     follow: "Takip et",
     following: "Takip ediliyor",
     followers: "{n} takipçi",
@@ -1388,7 +1388,7 @@ export const tr: Dictionary = {
     commentInvalid: "En fazla 1.000 karakterlik bir yorum yazın.",
     reportInvalid: "Şikâyet için bir neden seçin.",
     publishInvalid: "Açıklamayı ve etiketleri kontrol edin.",
-    profileMeta: "VYRA AI'da {name}",
+    profileMeta: "Cab Ai'da {name}",
     yourProfile: "Bu sizin herkese açık profiliniz.",
     editProfile: "Profili düzenle",
     postMeta: "Topluluk gönderisi",
@@ -1438,7 +1438,7 @@ export const tr: Dictionary = {
     metaTitle: "3D Laboratuvar",
     eyebrow: "Oluştur",
     title: "3D Laboratuvar",
-    description: "Bir nesneyi veya sahneyi anlatın. VYRA onu döndürebileceğiniz, paylaşabileceğiniz ve glTF olarak dışa aktarabileceğiniz bir 3D sahneye dönüştürür.",
+    description: "Bir nesneyi veya sahneyi anlatın. Cab Ai onu döndürebileceğiniz, paylaşabileceğiniz ve glTF olarak dışa aktarabileceğiniz bir 3D sahneye dönüştürür.",
     modeTitle: "Sahne oluşturucu modu",
     modeBody: "Sahneler temel şekillerden oluşturulur ve tarayıcınızda canlı olarak çizilir. Üretime hazır, yontulmuş mesh'ler için mesh prompt'unu özel bir metinden 3D'ye üreticiye kopyalayın — henüz bir mesh üretim sağlayıcısı bağlı değil.",
     describe: "Sahneyi anlatın",
@@ -1584,7 +1584,7 @@ export const tr: Dictionary = {
   localize: {
     button: "Başka dile uyarla",
     title: "Bu kampanyayı uyarla",
-    body: "VYRA kampanyanın tamamını o dili konuşan bir kitle için yeniden yazar — deyimler, göndermeler ve harekete geçirici mesajlar dahil — ve yeni bir kütüphane öğesi olarak kaydeder.",
+    body: "Cab Ai kampanyanın tamamını o dili konuşan bir kitle için yeniden yazar — deyimler, göndermeler ve harekete geçirici mesajlar dahil — ve yeni bir kütüphane öğesi olarak kaydeder.",
     language: "Dil",
     start: "Kampanyayı uyarla",
     working: "Uyarlanıyor… bu genellikle 10–30 saniye sürer.",
@@ -1821,7 +1821,7 @@ export const tr: Dictionary = {
     audience: "Kitleler ve platformlar",
     direction: "Yaratıcı yön",
     palette: "Marka paleti",
-    madeWith: "Bu sunum VYRA AI ile hazırlandı.",
+    madeWith: "Bu sunum Cab Ai ile hazırlandı.",
   },
 
   challenges: {
@@ -1954,7 +1954,7 @@ export const tr: Dictionary = {
   },
 
   setup: {
-    title: "VYRA'dan en iyi şekilde yararlan",
+    title: "Cab Ai'dan en iyi şekilde yararlan",
     progress: "{total} adımın {done} tanesi tamam",
     hide: "Listeyi gizle",
     done: "tamam",
@@ -1973,7 +1973,7 @@ export const tr: Dictionary = {
     meta: "Sistem durumu",
     eyebrow: "Durum",
     title: "Sistem durumu",
-    body: "VYRA'nın arkasındaki servislerin canlı kontrolleri; bu sayfayı açtığın anda ölçülür.",
+    body: "Cab Ai'ın arkasındaki servislerin canlı kontrolleri; bu sayfayı açtığın anda ölçülür.",
     allUp: "Tüm sistemler çalışıyor",
     degraded: "Bazı sistemlerde sorun var",
     checkedAt: "Kontrol: {time}",
@@ -1999,7 +1999,7 @@ export const tr: Dictionary = {
   built: {
     meta: "Nasıl yapıldı",
     eyebrow: "Mühendislik",
-    title: "VYRA nasıl yapıldı",
+    title: "Cab Ai nasıl yapıldı",
     body: "Kendi kendine yeten bir yapay zekâ SaaS'ı: kendi kimlik doğrulamamız, satır düzeyi güvenlikli kendi PostgreSQL'imiz ve sağlayıcı kesintilerine dayanan bir AI katmanı. Üçüncü taraf auth veya veritabanı servisi yok.",
     numbers: [
       ["300+", "birim ve veritabanı testi"],
@@ -2186,7 +2186,7 @@ export const tr: Dictionary = {
     closed: "Bu oylama kapalı.",
     invalid: "En az iki başlık seç ve bir soru yaz.",
     limit: "100 oylama sınırına ulaştın. Önce eskilerden birini sil.",
-    madeWith: "VYRA AI ile yapıldı — kampanyalar, önizlemeler ve oylamalar tek yerde.",
+    madeWith: "Cab Ai ile yapıldı — kampanyalar, önizlemeler ve oylamalar tek yerde.",
   },
 
   designer: {
@@ -2242,7 +2242,7 @@ export const tr: Dictionary = {
     words: "Kelimeler",
     say: "Kullan",
     neverSay: "Asla kullanma",
-    madeWith: "Bu rehber bir VYRA AI marka profilinden oluşturuldu.",
+    madeWith: "Bu rehber bir Cab Ai marka profilinden oluşturuldu.",
   },
 
   board: {

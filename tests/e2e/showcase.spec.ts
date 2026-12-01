@@ -201,7 +201,7 @@ test("the app is installable: manifest and icons are served", async ({ request }
   const res = await request.get("/manifest.webmanifest");
   expect(res.status()).toBe(200);
   const manifest = await res.json();
-  expect(manifest).toMatchObject({ short_name: "VYRA", display: "standalone", start_url: "/dashboard" });
+  expect(manifest).toMatchObject({ short_name: "Cab Ai", display: "standalone", start_url: "/dashboard" });
   for (const icon of manifest.icons as { src: string }[]) {
     const r = await request.get(icon.src);
     expect(r.status()).toBe(200);

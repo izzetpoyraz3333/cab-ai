@@ -14,7 +14,7 @@ import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 if (process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is set: back up PostgreSQL with pg_dump, e.g.\n  pg_dump --format=custom --file=vyra.dump \"$DATABASE_URL\"\nand copy DATA_DIR/uploads alongside it.");
+  console.error("DATABASE_URL is set: back up PostgreSQL with pg_dump, e.g.\n  pg_dump --format=custom --file=cab.dump \"$DATABASE_URL\"\nand copy DATA_DIR/uploads alongside it.");
   process.exit(2);
 }
 
@@ -42,7 +42,7 @@ try {
   writeFileSync(join(target, "database.tar.gz"), Buffer.from(await dump.arrayBuffer()));
   const uploads = join(dataDir, "uploads");
   if (existsSync(uploads)) cpSync(uploads, join(target, "uploads"), { recursive: true });
-  writeFileSync(join(target, "manifest.json"), JSON.stringify({ format: "vyra-backup/1", createdAt: new Date().toISOString(), counts, migrations }, null, 2));
+  writeFileSync(join(target, "manifest.json"), JSON.stringify({ format: "cab-backup/1", createdAt: new Date().toISOString(), counts, migrations }, null, 2));
   console.log(`Backup written to ${target}`);
   console.log(`  ${JSON.stringify(counts)}`);
 } catch (error) {

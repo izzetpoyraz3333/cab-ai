@@ -30,12 +30,12 @@ describe("TemplateRunner", () => {
     const send = screen.getByRole("link", { name: /send to assistant/i });
     expect(send).toHaveAttribute("aria-disabled", "true");
 
-    await user.type(screen.getByLabelText("Product"), "VYRA");
+    await user.type(screen.getByLabelText("Product"), "Cab Ai");
     await user.type(screen.getByLabelText("Keyword"), "ai copy");
 
-    expect(dialog).toHaveTextContent("Ads for VYRA targeting ai copy.");
+    expect(dialog).toHaveTextContent("Ads for Cab Ai targeting ai copy.");
     expect(send).toHaveAttribute("aria-disabled", "false");
-    expect(send.getAttribute("href")).toBe(`/dashboard/assistant?q=${encodeURIComponent("Ads for VYRA targeting ai copy.")}`);
+    expect(send.getAttribute("href")).toBe(`/dashboard/assistant?q=${encodeURIComponent("Ads for Cab Ai targeting ai copy.")}`);
   });
 });
 

@@ -97,7 +97,7 @@ validates the session against the database.
 
 - All pages live under `src/app/[locale]/` and are prerendered once per language (`generateStaticParams`).
 - URLs carry no language prefix. `src/proxy.ts` picks the language — a `/tr/...` or `/en/...` prefix
-  (sets the `vyra_locale` cookie, then redirects to the clean URL), else the cookie, else
+  (sets the `cab_locale` cookie, then redirects to the clean URL), else the cookie, else
   `Accept-Language` — and rewrites the request to `/{locale}/...` internally. API routes and
   `/api/auth/*` are not rewritten.
 - Strings live in `src/i18n/dictionaries/en.ts` (source of truth) and `tr.ts`, which must match its

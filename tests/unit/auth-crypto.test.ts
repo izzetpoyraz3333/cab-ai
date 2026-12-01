@@ -88,7 +88,7 @@ describe("TOTP (RFC 6238)", () => {
 
   it("builds a standard otpauth URI", () => {
     const uri = otpauthUri("JBSWY3DPEHPK3PXP", "ada@example.com");
-    expect(uri).toMatch(/^otpauth:\/\/totp\/VYRA%20AI%3Aada%40example\.com\?/);
+    expect(uri).toMatch(/^otpauth:\/\/totp\/Cab%20Ai%3Aada%40example\.com\?/);
     expect(new URL(uri).searchParams.get("secret")).toBe("JBSWY3DPEHPK3PXP");
   });
 

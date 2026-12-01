@@ -1,4 +1,4 @@
-# VYRA AI — cPanel / Plesk kurulum rehberi (SSH gerekmez)
+# Cab Ai — cPanel / Plesk kurulum rehberi (SSH gerekmez)
 
 Bu klasör, sunucuda **hiçbir komut çalıştırmadan** çalışacak şekilde hazırlandı:
 derleme bilgisayarında yapıldı, gereken her şey (Linux görsel kütüphanesi dahil) içinde.
@@ -22,16 +22,16 @@ Ana dizinde (`/home/KULLANICI_ADIN/`), `public_html`'in **dışında** iki klas�
 
 | Klasör | Ne için |
 |---|---|
-| `vyra-ai` | uygulama (bu zip'in içeriği) |
-| `vyra-data` | veritabanı, yüklenen fotoğraflar, yedekler |
+| `cab-ai` | uygulama (bu zip'in içeriği) |
+| `cab-data` | veritabanı, yüklenen fotoğraflar, yedekler |
 
 `.env.production` içindeki `DATA_DIR` satırı **tam olarak** bu ikinci klasör olmalı,
-ör. `DATA_DIR=/home/KULLANICI_ADIN/vyra-data`. Kullanıcı adını cPanel'in sağ panelinde
+ör. `DATA_DIR=/home/KULLANICI_ADIN/cab-data`. Kullanıcı adını cPanel'in sağ panelinde
 ("Home Directory") görebilirsin.
 
 ## 2. Dosyaları yükle
 
-1. Dosya Yöneticisi → `vyra-ai` klasörüne gir → **Upload** → zip'i yükle.
+1. Dosya Yöneticisi → `cab-ai` klasörüne gir → **Upload** → zip'i yükle.
 2. Zip'e sağ tıkla → **Extract** → aynı klasöre çıkar. Sonra zip'i silebilirsin.
 3. Sağ üstten **Settings → Show Hidden Files** aç: `.next` ve `.env.production` görünmeli.
 
@@ -43,15 +43,15 @@ cPanel → **Setup Node.js App → Create Application**:
 |---|---|
 | Node.js version | 22.x (yoksa 20.x — en az 20.9) |
 | Application mode | **Production** |
-| Application root | `vyra-ai` |
-| Application URL | alan adın (ör. `vyra.com`) |
+| Application root | `cab-ai` |
+| Application URL | alan adın (ör. `cab-ai.com`) |
 | Application startup file | **`app.js`** |
 
 **Create**'e bas. *"Run NPM Install" butonuna basma* — gerekli paketler zaten klasörde.
 Ardından **Start / Restart**.
 
-Plesk'te: Websites & Domains → **Node.js** → Application Root `vyra-ai`, Document Root
-`vyra-ai/public`, Application Startup File `app.js` → **Enable Node.js** → **Restart App**.
+Plesk'te: Websites & Domains → **Node.js** → Application Root `cab-ai`, Document Root
+`cab-ai/public`, Application Startup File `app.js` → **Enable Node.js** → **Restart App**.
 
 ## 4. Çalıştığını kontrol et
 
@@ -79,7 +79,7 @@ geri sil ve hosting desteğinden "Node.js uygulamam için en fazla 1 Passenger s
 1. Sitede **`.env.production`'daki `INITIAL_ADMIN_EMAIL`** adresiyle kayıt ol ve
    e-postaya gelen 6 haneli kodla hesabı onayla.
 2. Panelden uygulamayı **Restart** et → hesap admin olur.
-3. Dosya Yöneticisi'nde `vyra-ai/.env.production`'ı aç, `INITIAL_ADMIN_EMAIL` satırını sil,
+3. Dosya Yöneticisi'nde `cab-ai/.env.production`'ı aç, `INITIAL_ADMIN_EMAIL` satırını sil,
    kaydet, uygulamayı tekrar **Restart** et.
 4. `https://ALAN-ADIN/admin` → iki adımlı doğrulamayı kurmanı ister (adminler için zorunlu).
 
@@ -91,7 +91,7 @@ geri sil ve hosting desteğinden "Node.js uygulamam için en fazla 1 Passenger s
 ```
 curl -s -X POST -H "Authorization: Bearer CRON_SECRET_BURAYA" https://ALAN-ADIN/api/cron/backup > /dev/null
 ```
-Yedekler `vyra-data/backups/` altına yazılır; son 7 tanesi tutulur (`BACKUP_KEEP`).
+Yedekler `cab-data/backups/` altına yazılır; son 7 tanesi tutulur (`BACKUP_KEEP`).
 Ara sıra bir yedeği bilgisayarına indir (Dosya Yöneticisi → Compress → Download).
 
 **Haftalık özet e-postası** (ör. pazartesi 09:00 — yalnızca açanlara gider):
@@ -103,18 +103,18 @@ curl -s -X POST -H "Authorization: Bearer CRON_SECRET_BURAYA" https://ALAN-ADIN/
 
 1. Bilgisayarda: `npm run deploy:package` → yeni zip.
 2. Panelde uygulamayı **Stop**.
-3. `vyra-ai` klasöründe `.env.production` **hariç** her şeyi sil, yeni zip'i yükle ve çıkar
+3. `cab-ai` klasöründe `.env.production` **hariç** her şeyi sil, yeni zip'i yükle ve çıkar
    (zip'teki `.env.production`'ın üzerine yazmasına izin verme — ya da bilgisayardakini
    güncel tut).
 4. **Start**. Veritabanı değişiklikleri (migration'lar) açılışta otomatik uygulanır;
-   `vyra-data` klasörüne dokunulmaz.
+   `cab-data` klasörüne dokunulmaz.
 
 ## 9. Yedekten geri yükleme
 
 1. Panelde uygulamayı **Stop**.
-2. `vyra-data/pglite` klasörünün adını `pglite-eski` yap.
+2. `cab-data/pglite` klasörünün adını `pglite-eski` yap.
 3. `.env.production`'a ekle: `RESTORE_BACKUP=2026-11-19_03-15-00` (geri dönmek istediğin
-   `vyra-data/backups/` altındaki klasörün adı).
+   `cab-data/backups/` altındaki klasörün adı).
 4. **Start** → yedek yüklenir (fotoğraflar dahil). Siteyi kontrol et.
 5. `RESTORE_BACKUP` satırını sil → **Restart**. Her şey yolundaysa `pglite-eski`'yi silebilirsin.
 

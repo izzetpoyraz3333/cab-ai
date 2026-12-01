@@ -37,14 +37,14 @@ const secret = (bytes) => randomBytes(bytes).toString("base64url");
 const copy = (key) => (local[key] ? `${key}=${local[key]}` : `# ${key}=`);
 
 const lines = [
-  "# VYRA AI — production settings for the hosting panel. Created by `npm run deploy:init`.",
+  "# Cab Ai — production settings for the hosting panel. Created by `npm run deploy:init`.",
   "# Keep this file private: it holds secrets. It is uploaded inside the app folder, never public_html.",
   "",
   "# 1) Your site address (https). Must be set BEFORE `npm run deploy:package` — it is built in.",
   "NEXT_PUBLIC_SITE_URL=https://ALAN-ADINIZ.com",
   "",
-  "# 2) Folder for the database, uploads and backups: OUTSIDE public_html, e.g. /home/<cpanel-user>/vyra-data",
-  "DATA_DIR=/home/CPANEL-KULLANICI/vyra-data",
+  "# 2) Folder for the database, uploads and backups: OUTSIDE public_html, e.g. /home/<cpanel-user>/cab-data",
+  "DATA_DIR=/home/CPANEL-KULLANICI/cab-data",
   "",
   "# Secrets (generated now — back them up; losing APP_SECRET invalidates 2FA authenticators).",
   `APP_SECRET=${secret(48)}`,

@@ -135,7 +135,7 @@ test("the content calendar exports as .ics for the signed-in user only", async (
   const res = await context.request.get("/api/calendar/ics");
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("text/calendar");
-  expect(res.headers()["content-disposition"]).toContain("vyra-content-calendar.ics");
+  expect(res.headers()["content-disposition"]).toContain("cab-content-calendar.ics");
   const body = await res.text();
   expect(body.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
   expect(body.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
@@ -189,7 +189,7 @@ test("offline: visited pages still open, others show the offline page, private c
   await page.reload();
   await page.goto("/dashboard/library");
   await expect(page.getByRole("heading", { name: "Library", level: 1 })).toBeVisible();
-  expect(await page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith("vyra-private-")))).toBe(true);
+  expect(await page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith("cab-private-")))).toBe(true);
 
   await context.setOffline(true);
   await page.goto("/dashboard/library");
@@ -200,6 +200,9 @@ test("offline: visited pages still open, others show the offline page, private c
 
   // Opening the sign-in page drops private copies.
   await page.goto("/login");
-  await expect.poll(() => page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith("vyra-private-")))).toBe(false);
+  await page.waitForLoadState("networkidle");
+  // A read during a navigation throws; treat it as "not yet" and let the poll retry.
+  const hasPrivate = () => page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith("cab-private-"))).catch(() => "navigating");
+  await expect.poll(hasPrivate).toBe(false);
   await context.close();
 });
