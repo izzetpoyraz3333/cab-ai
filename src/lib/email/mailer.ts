@@ -25,6 +25,10 @@ async function getTransport() {
       // Never downgrade: on port 587 the server must offer STARTTLS.
       requireTLS: !secure,
       tls: { minVersion: "TLSv1.2" },
+      // Fail fast instead of hanging the request when the host blocks SMTP.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
       auth: parsed.username ? { user: decodeURIComponent(parsed.username), pass: decodeURIComponent(parsed.password) } : undefined,
       disableFileAccess: true,
       disableUrlAccess: true,
@@ -43,7 +47,36 @@ async function writeOutbox(mail: Mail) {
   await writeFile(join(dir, name), JSON.stringify({ to: mail.to, subject: mail.subject, text: mail.text, at: new Date().toISOString() }));
 }
 
+/** "Cab Ai <hello@example.com>" -> { name, email } */
+function parseFrom(from: string) {
+  const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
+  return match ? { name: match[1].replace(/^"|"$/g, "") || undefined, email: match[2] } : { email: from.trim() };
+}
+
+/** Send through Brevo's HTTPS API (port 443), which works where SMTP ports are blocked. */
+async function sendViaBrevo(apiKey: string, mail: Mail) {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: parseFrom(getServerEnv().MAIL_FROM),
+      to: [{ email: mail.to }],
+      subject: mail.subject,
+      htmlContent: mail.html,
+      textContent: mail.text,
+      ...(mail.replyTo ? { replyTo: { email: mail.replyTo } } : {}),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`[mail] Brevo send failed: HTTP ${res.status} ${detail}`);
+  }
+}
+
 export async function sendMail(mail: Mail) {
+  const brevoKey = getServerEnv().BREVO_API_KEY;
+  if (brevoKey) return sendViaBrevo(brevoKey, mail);
   const t = await getTransport();
   if (!t) {
     await writeOutbox(mail);
@@ -58,7 +91,8 @@ export async function sendMail(mail: Mail) {
 }
 
 export function isMailConfigured() {
-  return Boolean(getServerEnv().SMTP_URL);
+  const env = getServerEnv();
+  return Boolean(env.BREVO_API_KEY || env.SMTP_URL);
 }
 
 // ---------------------------------------------------------------- templates

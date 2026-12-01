@@ -36,6 +36,9 @@ const serverSchema = z.object({
   CRON_SECRET: z.string().min(24, "must be at least 24 characters").optional(),
   // --- email
   SMTP_URL: z.string().regex(/^smtps?:\/\//, "must be an smtp:// or smtps:// URL").optional(),
+  // Optional. Brevo transactional email API key (HTTPS). Used instead of SMTP when set — hosts such as
+  // Render's free plan block outbound SMTP ports, so email must go over HTTPS there.
+  BREVO_API_KEY: z.string().min(10).optional(),
   MAIL_FROM: z.string().min(3).default("Cab Ai <no-reply@localhost>"),
   // Development/test only: without SMTP, also write each email as JSON into this folder
   // (the E2E suite reads sign-in codes from it). Ignored whenever SMTP_URL is set.
